@@ -431,16 +431,26 @@ export function commitKey(id: string, input: CommitKeyInput): string | null {
   return null;
 }
 
+export interface TemplateCard {
+  /** BIP39 passphrase for the ready sub-wallet. Empty is the standard derivation. */
+  secret: string;
+}
+
+export interface TemplateWallet {
+  /** Private name for the ready sub-key (wallet). */
+  secret: string;
+  /** Sub-wallets (BIP39 passphrases) under this sub-key. */
+  cards: readonly TemplateCard[];
+}
+
 export interface KeyTemplateInput {
-  /** Private name for the ready wallet. */
-  walletSecret: string;
-  /** BIP39 passphrase for the ready card under that wallet. */
-  cardSecret: string;
+  wallets: readonly TemplateWallet[];
 }
 
 /**
- * Adds a ready wallet and card to a freshly committed key, as though both forms
- * had been submitted. The key itself stays selected so its leaf panel opens.
+ * Adds ready sub-keys and sub-wallets to a freshly committed key, as though the
+ * forms had been submitted. The key itself stays selected so its leaf panel
+ * opens. Nothing is added when the key already has a wallet or card.
  */
 export function applyKeyTemplate(keyId: string, input: KeyTemplateInput): void {
   update((draft) => {
@@ -448,29 +458,31 @@ export function applyKeyTemplate(keyId: string, input: KeyTemplateInput): void {
     if (key === undefined || key.status !== 'ready') return;
     if (key.wallets.length > 0 || key.cards.length > 0) return;
 
-    const card: CardTab = {
-      id: nid('c'),
-      secret: input.cardSecret,
-      status: 'ready',
-      identity: null,
-      deriving: false,
-      error: null,
-      profile: null,
-      search: null,
-    };
-    const wallet: WalletTab = {
-      id: nid('w'),
-      secret: input.walletSecret,
-      status: 'ready',
-      identity: null,
-      deriving: false,
-      error: null,
-      profile: null,
-      search: null,
-      cards: [card],
-      activeCard: null,
-    };
-    key.wallets.push(wallet);
+    for (const templateWallet of input.wallets) {
+      const cards: CardTab[] = templateWallet.cards.map((templateCard) => ({
+        id: nid('c'),
+        secret: templateCard.secret,
+        status: 'ready',
+        identity: null,
+        deriving: false,
+        error: null,
+        profile: null,
+        search: null,
+      }));
+      const wallet: WalletTab = {
+        id: nid('w'),
+        secret: templateWallet.secret,
+        status: 'ready',
+        identity: null,
+        deriving: false,
+        error: null,
+        profile: null,
+        search: null,
+        cards,
+        activeCard: null,
+      };
+      key.wallets.push(wallet);
+    }
     // The key tab stays selected; the template only populates the rows below it.
     key.activeWallet = null;
     key.activeCard = null;

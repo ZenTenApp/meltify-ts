@@ -1,8 +1,8 @@
 /**
  * One browser-style tab strip: a `tablist` plus an add button.
  *
- * Used three times (keys, wallets, cards) at three sizes, and once standalone in
- * the leaf panel. The strip owns no state at all; the caller re-renders it from
+ * Used three times for the hierarchy (keys, sub-keys, sub-wallets) and once for
+ * the hoisted identity-output row. The strip owns no state at all; the caller re-renders it from
  * the store. Titles are positional numbers (`Key 1`, `Wallet 1.2`, `Card 1.2.3`),
  * or a key's own OpenSSH comment, so there is nothing to rename in place.
  *
@@ -60,7 +60,7 @@ export interface StripOptions {
   onClose?(id: string): void;
 }
 
-interface Strip {
+export interface Strip {
   root: HTMLElement;
   render(options: StripOptions): void;
   /** Scrolls the selected tab to the left edge of its row. */

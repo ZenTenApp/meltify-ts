@@ -144,6 +144,7 @@ function selfCheck(): WorkerResult {
     check('nostr pubkey hex', report.pubKeyHex, GOLDEN.pubKeyHex);
     check('nostr privkey hex', report.privKeyHex, GOLDEN.privKeyHex);
     check('fingerprint format', /^SHA256:[A-Za-z0-9+/]{43}$/.test(report.fingerprint), true);
+    check('bip32 master fingerprint', report.masterFingerprint, GOLDEN.masterFingerprint);
     check('address count', report.addresses.length, 30);
 
     const byLabel = (label: string): string | undefined =>
@@ -185,7 +186,7 @@ function selfCheck(): WorkerResult {
     check('beldex primary', byLabel('beldex'), GOLDEN.beldexLegacyPrimary);
     check('beldex differs from monero', byLabel('beldex') !== byLabel('monero'), true);
     check('bchat chat id', report.bchat, GOLDEN.bchat);
-    check('renderText line count', renderText(report).split('\n').length, 72);
+    check('renderText line count', renderText(report).split('\n').length, 77);
 
     // BIP39 passphrase path (optional, but the site recommends one). Nothing in the Go vectors
     // covers it — meltify-info has no such flag — so these rows pin the two

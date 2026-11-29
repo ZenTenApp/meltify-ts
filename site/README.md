@@ -39,20 +39,26 @@ and `.htaccess`.
 
 ## Layout
 
-Two nested browser-style tab strips under a strip of SSH keys, and the chrome
-docked at the bottom:
+Four browser-style tab rows, and the chrome docked at the bottom:
 
 | Row | Strip | Add button | Body below it |
 | --- | --- | --- | --- |
 | 1 | SSH key tabs | **+ Add key**, always labelled | draft tab body: file drop or paste, then a passphrase that stays disabled until the armored key validates as a protected Ed25519 key; **Add key** unlocks in the worker |
-| 2 | Wallets (subaccounts) | **+ Add wallet**, always labelled | draft tab body: **private name** (the subaccount string, hashed verbatim) |
-| 3 | Cards (BIP39 passphrases) | **+ Add card**, always labelled | draft tab body: **secret** (the 25th word, masked, optional) |
+| 2 | Sub-keys (wallets, subaccounts) | **+ Add sub-key (wallet)**, always labelled | draft tab body: **private name** (the subaccount string, hashed verbatim) |
+| 3 | Sub-wallets (BIP39 passphrases) | **+ Add sub-wallet**, always labelled | draft tab body: **BIP39 passphrase** (the 25th word, masked, optional) |
+| 4 | Identity output | none (segmented control) | the selected output for the deepest node: **meltify-info**, **meltify-monero**, **meltify-beldex**, **Chains**, **Report**, **Profile**, **Settings**, **Info** |
 
-The add-key form also has a template selector. **Normal** creates no wallet or
-card. **testnet** creates a ready wallet with private name `testnet1` and a ready
-card with BIP39 passphrase `card1`. **starter pack** creates a ready wallet and
-card using the SSH key passphrase for both. Templates add the lower tabs as if
-their forms had been submitted; the key tab stays selected.
+The add-key form also has a template selector. **Normal** creates no sub-key or
+sub-wallet. **testnet** creates nine ready sub-keys with private names
+`testnet1`…`testnet9`, each with three sub-wallets whose BIP39 passphrases are
+`card1`…`card3`. **starter pack** creates one ready sub-key and sub-wallet using
+the SSH key passphrase for both. Templates add the lower tabs as if their forms
+had been submitted; the key tab stays selected.
+
+The identity-output row is hoisted into the same sticky stack as the hierarchy
+rows, so it reads as the fourth row. It is hidden while a fixed section
+(Self-check, Key tools, Phrase lab) is showing, and until the selected key is
+ready.
 
 Tabs are numbered, never named: `1`, `1.2`, `1.2.3`, optionally followed by what
 the node is called. A key shows `1 <comment>` from its OpenSSH key
@@ -78,18 +84,27 @@ selected wallet's own panel gives way to a selected card's. Selecting a key
 returns its wallet and card rows to their default tabs; selecting a wallet
 returns its card row to the default tab.
 
-The leaf panel has its own tabs: **meltify-info**, **Chains**, **Report**,
-**Profile**, **Settings**, and **Info**. `meltify-info` opens by default.
+The identity-output row has: **meltify-info**, **meltify-monero**,
+**meltify-beldex**, **Chains**, **Report**, **Profile**, **Settings**, and
+**Info**. `meltify-info` opens by default. **meltify-info** prints the 25-word
+CryptoNote seed even though the Go binary does not, and on a sub-wallet hides
+the key material every passphrase shares (SSH public/private key, Ed25519 seed,
+24-word MELT phrase, SSH fingerprint); a checkbox restores the full output.
+**meltify-monero** reproduces the sibling binary; **meltify-beldex** mirrors its
+legacy section with Beldex labels and the BCHat chat id, with provisional
+spacing until a Go fixture is captured.
 **Profile** follows the deepest selected node and is the only place kind 0 is
 shown. **Settings** has one session switch for showing the wallet private name
 without its reveal step; that state is shared by **Info**, the selected wallet
-panel, and the subaccount pills in **Report** and **meltify-info**. **Info** shows the defining value of the deepest node: the SSH key
+panel, and the subaccount pills in **Report**, **meltify-info**, and the command
+views. **Info** shows the defining value of the deepest node: the SSH key
 passphrase for a key, the private name for a wallet, and the BIP39 passphrase for
 a card. Key and card values keep their own reveal buttons; the Settings switch
 only controls the private name.
 
-Each row is a circular horizontal scroller; the rows do not share a scroll
-position. All three rows are the same height. The empty/plain tab scrolls like
+All four rows are circular horizontal scrollers with the same tab cell size and
+left-aligned start. The rows do not share a scroll position. All four rows are
+the same height. The empty/plain tab scrolls like
 any other tab. A row wraps at one full cycle of its tabs, not at the viewport
 width, so the last tab is followed by the empty tab again. Every tab exists
 once: when it clears the left edge it re-enters from the right of the cycle. If

@@ -8,9 +8,10 @@
  */
 
 import { el, message, pill } from '../lib/dom.ts';
-import { createStrip, type StripOptions } from '../lib/tabstrip.ts';
+import { createStrip, type Strip, type StripOptions } from '../lib/tabstrip.ts';
 import { getState, labelOf, type Identity, type LeafInfo } from '../lib/store.ts';
 import { mountChains } from './chains.ts';
+import { mountCommand } from './commands.ts';
 import { mountCompat } from './compat.ts';
 import { mountInfo } from './info.ts';
 import { profilePanel } from './profile.ts';
@@ -18,10 +19,20 @@ import { mountReport } from './report.ts';
 import { mountSettings } from './settings.ts';
 import type { Ctx } from '../app-types.ts';
 
-type LeafTab = 'compat' | 'chains' | 'report' | 'profile' | 'settings' | 'info';
+type LeafTab =
+  | 'compat'
+  | 'monero'
+  | 'beldex'
+  | 'chains'
+  | 'report'
+  | 'profile'
+  | 'settings'
+  | 'info';
 
 const LEAF_TABS = [
   { id: 'compat', label: 'meltify-info', section: true },
+  { id: 'monero', label: 'meltify-monero', section: true },
+  { id: 'beldex', label: 'meltify-beldex', section: true },
   { id: 'chains', label: 'Chains', section: true },
   { id: 'report', label: 'Report', section: true },
   { id: 'profile', label: 'Profile', section: true },
@@ -31,11 +42,23 @@ const LEAF_TABS = [
 
 export interface LeafPanel {
   root: HTMLElement;
+  /** The identity-output strip, hoisted into the app's sticky strip stack. */
+  strip: Strip;
   render(info: LeafInfo | null, identity: Identity | null): void;
+  /** Hides the strip when there is no ready key to show an identity for. */
+  setVisible(visible: boolean): void;
+  /** The active tab id, for the strip's reveal pass. */
+  activeId(): string;
 }
 
 export function mountLeaf(ctx: Ctx): LeafPanel {
-  const views = { report: mountReport(ctx), chains: mountChains(), compat: mountCompat(ctx) } as const;
+  const views = {
+    report: mountReport(ctx),
+    chains: mountChains(),
+    compat: mountCompat(ctx),
+    monero: mountCommand(ctx, 'monero'),
+    beldex: mountCommand(ctx, 'beldex'),
+  } as const;
   const infoView = mountInfo();
   const settingsView = mountSettings(ctx);
   const profileRoot = el('div');
@@ -57,7 +80,8 @@ export function mountLeaf(ctx: Ctx): LeafPanel {
 
   const stripOptions = (): StripOptions => ({
     label: 'Identity output',
-    variant: 'minor',
+    variant: 'major',
+    grid: true,
     tabs: LEAF_TABS,
     activeId: active,
     addLabel: '',
@@ -121,7 +145,7 @@ export function mountLeaf(ctx: Ctx): LeafPanel {
     const view = views[active];
     const showPrivateName = ctx.showPrivateName();
     if (drawn.get(active) !== identity || drawnSetting.get(active) !== showPrivateName) {
-      view.render(identity);
+      view.render(identity, info?.kind);
       drawn.set(active, identity);
       drawnSetting.set(active, showPrivateName);
     }
@@ -175,17 +199,23 @@ export function mountLeaf(ctx: Ctx): LeafPanel {
   const root = el('section', { class: 'card tight leaf' }, [
     el('div', { class: 'leaf__head' }, [crumb, pills]),
     status,
-    strip.root,
     body,
   ]);
 
   return {
     root,
+    strip,
     render(nextInfo, nextIdentity) {
       info = nextInfo;
       identity = nextIdentity;
       drawStatus();
       draw();
+    },
+    setVisible(visible) {
+      strip.root.hidden = !visible;
+    },
+    activeId() {
+      return active;
     },
   };
 }

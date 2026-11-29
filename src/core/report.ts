@@ -8,8 +8,9 @@
 import { ed25519 } from '@noble/curves/ed25519.js';
 import { bytesToHex } from '@noble/hashes/utils.js';
 import { base64 } from '@scure/base';
+import { HDKey } from '@scure/bip32';
 import { deriveWalletAddresses, type LabeledAddress } from './derive/addresses.js';
-import { mnemonic24FromSeed } from './derive/bip39.js';
+import { mnemonic24FromSeed, seedFromMnemonic } from './derive/bip39.js';
 import {
   bchatChatId,
   encodeLegacyMnemonic,
@@ -24,11 +25,18 @@ export interface IdentityReport {
   privateKeyBlock: string;
   seedHex: string;
   mnemonic24: string;
-  /** 25-word CryptoNote legacy phrase (not printed by meltify-info, kept for reuse). */
+  /** 25-word CryptoNote legacy phrase. */
   legacyPhrase: string;
   nsec: string;
   privKeyHex: string;
+  /** SSH SHA256 fingerprint of the OpenSSH public key. */
   fingerprint: string;
+  /**
+   * BIP32 master key fingerprint (`m/`), 8 lowercase hex chars — the value
+   * Sparrow shows as "Master fingerprint". Unlike the SSH fingerprint it is
+   * derived from the BIP39 seed, so a passphrase changes it.
+   */
+  masterFingerprint: string;
   publicKeyLine: string;
   npub: string;
   pubKeyHex: string;
@@ -47,9 +55,10 @@ export interface BuildIdentityReportInput {
    * can produce.
    *
    * A non-empty value changes every field derived from the BIP39 seed (Nostr
-   * keys and all chain addresses except Monero and Beldex) and leaves the rest
-   * of the report untouched, because the seed, the phrase, the SSH key and the
-   * CryptoNote phrase all come from the Ed25519 seed directly.
+   * keys, the BIP32 master fingerprint, and all chain addresses except Monero
+   * and Beldex) and leaves the rest of the report untouched, because the seed,
+   * the phrase, the SSH key and the CryptoNote phrase all come from the Ed25519
+   * seed directly.
    */
   bip39Passphrase?: string;
 }
@@ -68,6 +77,7 @@ export function buildIdentityReport(input: BuildIdentityReportInput): IdentityRe
   const reducedSeed = scReduce32(seed);
   const legacyPhrase = encodeLegacyMnemonic(reducedSeed);
   const addresses = deriveWalletAddresses(mnemonic24, legacyPhrase, bip39Passphrase);
+  const master = HDKey.fromMasterSeed(seedFromMnemonic(mnemonic24, bip39Passphrase));
 
   return {
     privateKeyBlock: keyBodyB64,
@@ -77,6 +87,7 @@ export function buildIdentityReport(input: BuildIdentityReportInput): IdentityRe
     nsec: nostr.nsec,
     privKeyHex: nostr.privKeyHex,
     fingerprint: sshFingerprintSha256(publicKeyBlob),
+    masterFingerprint: master.fingerprint.toString(16).padStart(8, '0'),
     publicKeyLine: `ssh-ed25519 ${base64.encode(publicKeyBlob)} ${nostr.npub}`,
     npub: nostr.npub,
     pubKeyHex: nostr.pubKeyHex,

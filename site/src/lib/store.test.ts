@@ -122,7 +122,7 @@ describe('key templates', () => {
 
   it('creates a ready wallet and card and keeps the key selected', () => {
     const keyId = readyKey();
-    applyKeyTemplate(keyId, { walletSecret: 'passphrase', cardSecret: 'passphrase' });
+    applyKeyTemplate(keyId, { wallets: [{ secret: 'passphrase', cards: [{ secret: 'passphrase' }] }] });
     const key = getState().keys[0];
     expect(key.wallets).toHaveLength(1);
     expect(key.wallets[0]?.status).toBe('ready');
@@ -131,6 +131,22 @@ describe('key templates', () => {
     expect(key.wallets[0]?.cards[0]?.secret).toBe('passphrase');
     expect(key.activeWallet).toBeNull();
     expect(key.activeCard).toBeNull();
+  });
+
+  it('adds nine sub-keys with three sub-wallets each', () => {
+    const keyId = readyKey();
+    applyKeyTemplate(keyId, {
+      wallets: Array.from({ length: 9 }, (_, index) => ({
+        secret: `testnet${index + 1}`,
+        cards: [{ secret: 'card1' }, { secret: 'card2' }, { secret: 'card3' }],
+      })),
+    });
+    const key = getState().keys[0];
+    expect(key.wallets).toHaveLength(9);
+    expect(key.wallets.map((wallet) => wallet.secret)).toEqual(
+      Array.from({ length: 9 }, (_, index) => `testnet${index + 1}`),
+    );
+    for (const wallet of key.wallets) expect(wallet.cards).toHaveLength(3);
   });
 });
 

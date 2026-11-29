@@ -100,6 +100,7 @@ describe('BIP39 passphrase', () => {
     expect(withPass.legacyPhrase).toBe(plain.legacyPhrase);
     expect(withPass.privateKeyBlock).toBe(plain.privateKeyBlock);
     expect(withPass.fingerprint).toBe(plain.fingerprint);
+    expect(withPass.masterFingerprint).not.toBe(plain.masterFingerprint);
     expect(withPass.bchat).toBe(plain.bchat);
     expect(withPass.bchat).toBe(GOLDEN.bchat);
     expect(addressOf(withPass, 'monero')).toBe(GOLDEN.moneroLegacyPrimary);

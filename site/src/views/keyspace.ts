@@ -107,7 +107,7 @@ export function mountKeySpace(key: KeyTab, ctx: Ctx): KeySpace {
           note: 'hashed verbatim: SHA256(SHA256(utf8(private name)) ‖ key seed)',
         }),
       ]),
-      hint('Cards below hold the BIP39 passphrase for this wallet. Add one per wallet you use.'),
+      hint('Sub-wallets below hold the BIP39 passphrase for this sub-key. Add one per derivation you use.'),
     ]);
   };
 
@@ -123,6 +123,7 @@ export function mountKeySpace(key: KeyTab, ctx: Ctx): KeySpace {
               note: 'the 25th word; PBKDF2 input, NFKD as per BIP39',
             }),
       ]),
+      hint('This sub-wallet is a BIP39 passphrase applied to the sub-key’s seed.'),
     ]);
   };
 

@@ -37,6 +37,7 @@ export {
 } from './core/monero-report.js';
 export { renderText, type RenderTextOptions } from './render/text.js';
 export { renderMoneroText, type RenderMoneroTextOptions } from './render/monero-text.js';
+export { renderBeldexText, type RenderBeldexTextOptions } from './render/beldex-text.js';
 
 export { mnemonic24FromSeed, seedFromMnemonic } from './core/derive/bip39.js';
 export { nostrKeysFromMnemonic, type NostrKeys } from './core/derive/nostr.js';

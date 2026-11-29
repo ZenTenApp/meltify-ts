@@ -2,8 +2,9 @@
  * Text renderer reproducing `meltify-info`'s terminal layout.
  *
  * With `color: false` (and in meltify when stdout is not a TTY or NO_COLOR is
- * set) the output is plain text and byte-compatible with the Go implementation.
- * Color mode approximates meltify's truecolor palette.
+ * set) the output is plain text. It matches the Go implementation except for one
+ * deliberate addition: the 25-word CryptoNote seed phrase block. Color mode
+ * approximates meltify's truecolor palette.
  */
 
 import type { IdentityReport } from '../core/report.js';
@@ -51,6 +52,8 @@ export function renderText(report: IdentityReport, options: RenderTextOptions = 
   block('ED25519 SEED', report.seedHex, true);
   blankPair();
   doubleBlock('24-WORD SEED PHRASE (charmbracelet/MELT)', report.mnemonic24, true);
+  blankPair();
+  doubleBlock('25-WORD SEED PHRASE (CryptoNote)', report.legacyPhrase, true);
   blankPair();
   rawBorderBlock('----- nSecKey / hexSecKey -----', [
     { text: report.nsec, isSensitive: true },
