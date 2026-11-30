@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { hideCardKeyMaterial } from './compat.ts';
+import { hideCardKeyMaterial } from '../lib/card-filter.ts';
 
 const SAMPLE = [
   '',

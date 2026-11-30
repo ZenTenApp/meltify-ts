@@ -12,63 +12,11 @@ import { renderText } from 'meltify-ts';
 import { ansiToNodes } from '../lib/ansi.ts';
 import { copyAction } from '../lib/blocks.ts';
 import { downloadText } from '../lib/download.ts';
+import { hideCardKeyMaterial } from '../lib/card-filter.ts';
 import { el, hint, pill } from '../lib/dom.ts';
 import type { Identity, LeafInfo } from '../lib/store.ts';
 import type { IdentityView } from './identity-view.ts';
 import type { Ctx } from '../app-types.ts';
-
-/** Blocks a sub-wallet (card) shares with the source key, hidden by default. */
-const CARD_HIDDEN_BLOCKS = new Set([
-  'OPENSSH PRIVATE KEY',
-  'ED25519 SEED',
-  '24-WORD SEED PHRASE (charmbracelet/MELT)',
-  'OPENSSH FINGERPRINT',
-  'OPENSSH PUBLIC KEY',
-]);
-
-const ANSI = /\x1b\[[0-9;]*m/g;
-
-interface BlockMarker {
-  kind: 'begin' | 'end';
-  label: string;
-}
-
-function blockMarker(line: string): BlockMarker | null {
-  const bare = line.replace(ANSI, '');
-  const match = /^(?:-----|=====)(BEGIN|END) (.*?)(?:-----|=====)$/.exec(bare);
-  if (match === null) return null;
-  return { kind: match[1] === 'BEGIN' ? 'begin' : 'end', label: match[2] ?? '' };
-}
-
-function collapseBlankRuns(lines: readonly string[]): string[] {
-  const out: string[] = [];
-  for (const line of lines) {
-    if (line === '' && out.length >= 2 && out[out.length - 1] === '' && out[out.length - 2] === '') {
-      continue;
-    }
-    out.push(line);
-  }
-  return out;
-}
-
-/** Drops the key-material blocks a card shares with its key. Exported for tests. */
-export function hideCardKeyMaterial(text: string): string {
-  const out: string[] = [];
-  let skipping: string | null = null;
-  for (const line of text.split('\n')) {
-    const marker = blockMarker(line);
-    if (skipping !== null) {
-      if (marker?.kind === 'end' && marker.label === skipping) skipping = null;
-      continue;
-    }
-    if (marker?.kind === 'begin' && CARD_HIDDEN_BLOCKS.has(marker.label)) {
-      skipping = marker.label;
-      continue;
-    }
-    out.push(line);
-  }
-  return collapseBlankRuns(out).join('\n');
-}
 
 export function mountCompat(ctx: Ctx): IdentityView {
   const root = el('div', { class: 'view' });
