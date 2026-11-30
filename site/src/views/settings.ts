@@ -16,11 +16,11 @@ export function mountSettings(ctx: Ctx): SettingsView {
   checkbox.addEventListener('change', () => ctx.setShowPrivateName(checkbox.checked));
 
   const root = el('section', { class: 'card' }, [
-    el('h2', {}, ['Settings']),
     el('label', { class: 'switch', for: 'show-private-name' }, [
       checkbox,
       el('span', {}, ['show private name']),
     ]),
+    el('h2', { style: 'margin-top: 12px' }, ['Settings']),
     hint(
       'Shows the wallet private name without a reveal step wherever it appears: Info, the selected wallet panel, and the Report and meltify-info subaccount pills. The key passphrase and card passphrase keep their own reveal buttons.',
     ),

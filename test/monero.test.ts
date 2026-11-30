@@ -4,8 +4,8 @@
  *
  * Goldens come from the Go reference (`internal/derive/golden.go`) and, for the
  * rendered text, from running the built Go binary on a key with seed 00..1f
- * under `NO_COLOR=1` — `test/golden/monero-reference.txt` is that output
- * verbatim, so the renderer is diffed against the binary, not against itself.
+ * under `NO_COLOR=1`. The reference keeps one deliberate label change: the
+ * legacy seed title says `25-WORD SEED PHRASE (CryptoNote)`.
  */
 
 import { describe, it, expect } from 'vitest';
@@ -107,7 +107,7 @@ describe('meltify-monero report', () => {
     );
   });
 
-  it('renders byte-identically to the Go binary under NO_COLOR', () => {
+  it('matches the pinned NO_COLOR reference output', () => {
     const reference = readFileSync(join(here, 'golden', 'monero-reference.txt'), 'utf8');
     expect(renderMoneroText(report)).toBe(reference);
   });

@@ -51,9 +51,10 @@ console.log(renderText(report, { color: false }));
 
 `buildIdentityReport` returns a presentation-agnostic `IdentityReport`
 (`addresses`, `npub`/`nsec`, `fingerprint`, `masterFingerprint`, `publicKeyLine`,
-`bchat`, ...). `renderText` reproduces meltify's terminal layout plus a 25-word
-CryptoNote seed block; with `color: false` it is plain text, byte-identical to
-Go's `NO_COLOR=1` output apart from that block.
+`bchat`, ...). `renderText` reproduces meltify's terminal layout; with
+`color: false` it is plain text, byte-identical to Go's `NO_COLOR=1` output.
+An optional `bip39Passphrase` adds a 25th-word block, which callers pass only
+for a selected card.
 
 For a subaccount (`meltify-info --subaccount <label>`), use `buildSubaccountReport`:
 
@@ -92,8 +93,8 @@ OpenSSH marshaller used for subaccounts.
 ### Monero output (`meltify-monero` parity)
 
 `buildMoneroReport` + `renderMoneroText` reproduce the sibling `meltify-monero` binary: the
-CryptoNote legacy section (25-word seed, primary address, subaddresses `0,1`…`0,9`) and the
-Unstoppable/Cake section (the 24-word MELT phrase, the 25-word seed Cake Wallet/Unstoppable
+CryptoNote legacy section (25-word seed titled `25-WORD SEED PHRASE (CryptoNote)`, primary
+address, subaddresses `0,1`…`0,9`) and the Unstoppable/Cake section (the 24-word MELT phrase, the 25-word seed Cake Wallet/Unstoppable
 display for it, and the `4…` addresses from that seed).
 
 ```ts
@@ -222,8 +223,9 @@ written by semantic-release, so do not edit either by hand.
 - **Subaddresses** are derived by `moneroAddressesFromLegacy` / `beldexAddressesFromLegacy` and
   printed by `renderMoneroText` / `renderBeldexText`; `meltify-info`'s own output still lists
   only the primaries.
-- **`renderText` prints the 25-word CryptoNote seed** after the 24-word MELT phrase. The Go
-  binary does not, so this is a deliberate difference; the site can hide it per view.
+- **`renderText` prints an optional 25th-word block** after the 24-word MELT phrase. It is
+  only emitted when the caller supplies `bip39Passphrase`; the site does so only for a
+  selected card, because the Go binary has no passphrase input.
 - **`masterFingerprint`** is the BIP32 `m/` root fingerprint (`hash160` of the master public
   key, 8 hex chars), shown like Sparrow's master fingerprint. It is not the SSH SHA256
   fingerprint (`fingerprint`) and moves with the BIP39 passphrase.

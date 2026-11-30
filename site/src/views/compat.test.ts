@@ -18,9 +18,9 @@ const SAMPLE = [
   '=====END 24-WORD SEED PHRASE (charmbracelet/MELT)=====',
   '',
   '',
-  '=====BEGIN 25-WORD SEED PHRASE (CryptoNote)=====',
-  'twenty five words',
-  '=====END 25-WORD SEED PHRASE (CryptoNote)=====',
+  '=====BEGIN 25TH WORD (BIP39 PASSPHRASE)=====',
+  'card passphrase',
+  '=====END 25TH WORD (BIP39 PASSPHRASE)=====',
   '',
   '',
   '-----BEGIN OPENSSH FINGERPRINT-----',
@@ -47,10 +47,10 @@ describe('card view filter', () => {
     expect(out).not.toContain('ssh-ed25519 abc');
   });
 
-  it('keeps the 25-word phrase and the card-dependent output', () => {
+  it('keeps the card-only BIP39 passphrase and the card-dependent output', () => {
     const out = hideCardKeyMaterial(SAMPLE);
-    expect(out).toContain('25-WORD SEED PHRASE');
-    expect(out).toContain('twenty five words');
+    expect(out).toContain('25TH WORD (BIP39 PASSPHRASE)');
+    expect(out).toContain('card passphrase');
     expect(out).toContain('bchat:deadbeef');
   });
 

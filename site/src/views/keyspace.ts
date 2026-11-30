@@ -146,7 +146,7 @@ export function mountKeySpace(key: KeyTab, ctx: Ctx): KeySpace {
     return card === null ? renderWallet(wallet) : renderCard(wallet, card);
   };
 
-  const root = el('div', { class: 'view keyspace' }, [panel, leafSlot]);
+  const root = el('div', { class: 'view keyspace' }, [leafSlot, panel]);
 
   return {
     root,

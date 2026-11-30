@@ -50,7 +50,7 @@ export function mountNodeForm(options: NodeFormOptions): HTMLElement {
   });
   const reveal = el('button', { type: 'button', class: 'btn ghost small' }, ['show']);
   const create = el('button', { type: 'button', class: 'btn primary' }, [
-    wallet ? 'Add sub-key (wallet)' : 'Add sub-wallet',
+    wallet ? '+ Add subkey' : '+ Add bip39pp',
   ]);
   const cancel = el('button', { type: 'button', class: 'btn ghost' }, ['Cancel']);
   const notice = el('div');
@@ -104,9 +104,7 @@ export function mountNodeForm(options: NodeFormOptions): HTMLElement {
   const root = el('section', { class: 'card draftcard' }, [
     el('div', { class: 'row', style: 'justify-content: space-between' }, [
       el('h2', { style: 'margin: 0' }, [
-        wallet
-          ? `New sub-key (wallet) in ${options.parent}`
-          : `New sub-wallet (BIP39 passphrase) in ${options.parent}`,
+        wallet ? `+ Add subkey in ${options.parent}` : `+ Add bip39pp in ${options.parent}`,
       ]),
       el('span', { class: 'pill' }, ['unsaved tab']),
     ]),

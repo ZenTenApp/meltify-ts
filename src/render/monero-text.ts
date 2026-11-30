@@ -18,7 +18,7 @@ export interface RenderMoneroTextOptions {
 /** Width of the asterisk divider between the two sections, as Go prints it. */
 const DIVIDER_WIDTH = 110;
 
-const LEGACY_SEED_LABEL = '25-WORD MONERO LEGACY SEED';
+const LEGACY_SEED_LABEL = '25-WORD SEED PHRASE (CryptoNote)';
 const LEGACY_ADDRESS_LABEL = '----- MONERO ADDRESSES FROM 25-WORD LEGACY SEED -----';
 /** Trailing space is intentional: it renders as `… 24-WORD SEED =====`. */
 const UNSTOPPABLE_SEED_LABEL = 'MONERO (Unstoppable) 24-WORD SEED ';

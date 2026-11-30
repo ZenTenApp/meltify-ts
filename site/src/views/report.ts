@@ -89,11 +89,7 @@ export function mountReport(ctx: Ctx): IdentityView {
     const showPrivateName = ctx.showPrivateName();
 
     const secrets = el('section', { class: 'card' }, [
-      el('h2', {}, ['Secret material']),
-      hint(
-        'Each field is masked until you reveal it. Masking is cosmetic — the values live unencrypted in this tab’s memory for as long as the report is loaded.',
-      ),
-      el('div', { class: 'blocks', style: 'margin-top: 14px' }, [
+      el('div', { class: 'blocks' }, [
         valueBlock('private key body', report.privateKeyBlock, {
           masked: true,
           note:
@@ -112,10 +108,13 @@ export function mountReport(ctx: Ctx): IdentityView {
         valueBlock('nostr secret', report.nsec, { masked: true, note: 'nsec' }),
         valueBlock('nostr private key', report.privKeyHex, { masked: true, note: 'hex' }),
       ]),
+      el('h2', { style: 'margin-top: 12px' }, ['Secret material']),
+      hint(
+        'Each field is masked until you reveal it. Masking is cosmetic — the values live unencrypted in this tab’s memory for as long as the report is loaded.',
+      ),
     ]);
 
     const publicCard = el('section', { class: 'card' }, [
-      el('h2', {}, ['Public identity']),
       el('div', { class: 'blocks' }, [
         valueBlock('ssh fingerprint', report.fingerprint, { note: 'SHA256' }),
         valueBlock('BIP32 master fingerprint', report.masterFingerprint, {
@@ -127,10 +126,10 @@ export function mountReport(ctx: Ctx): IdentityView {
         valueBlock('bchat chat id', report.bchat, { note: 'beldex' }),
       ]),
       footer(identity, showPrivateName),
+      el('h2', { style: 'margin-top: 12px' }, ['Public identity']),
     ]);
 
     const exportCard = el('section', { class: 'card tight' }, [
-      el('h2', {}, ['Export']),
       el('div', { class: 'row' }, [
         el('button', {
           type: 'button',
@@ -182,6 +181,7 @@ export function mountReport(ctx: Ctx): IdentityView {
           },
         }, ['Wipe everything']),
       ]),
+      el('h2', { style: 'margin-top: 12px' }, ['Export']),
       hint(exportHint(identity)),
     ]);
 

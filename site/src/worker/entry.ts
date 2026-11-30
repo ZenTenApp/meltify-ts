@@ -186,7 +186,7 @@ function selfCheck(): WorkerResult {
     check('beldex primary', byLabel('beldex'), GOLDEN.beldexLegacyPrimary);
     check('beldex differs from monero', byLabel('beldex') !== byLabel('monero'), true);
     check('bchat chat id', report.bchat, GOLDEN.bchat);
-    check('renderText line count', renderText(report).split('\n').length, 77);
+    check('renderText line count', renderText(report).split('\n').length, 72);
 
     // BIP39 passphrase path (optional, but the site recommends one). Nothing in the Go vectors
     // covers it — meltify-info has no such flag — so these rows pin the two
