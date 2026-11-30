@@ -173,21 +173,22 @@ export function mountChains(): IdentityView {
     filter.addEventListener('input', draw);
 
     const counter = el('span', { class: 'hint' }, ['']);
-    const table = el('div', { class: 'tablewrap', style: 'max-height: 62vh; overflow-y: auto' }, [
-      el('table', {}, [
-        el('thead', {}, [
-          el('tr', {}, [
-            el('th', {}, ['label']),
-            el('th', {}, ['address']),
-            el('th', {}, ['']),
-          ]),
-        ]),
-        body,
-      ]),
-    ]);
 
     const card = el('section', { class: 'card' }, [
-      el('div', { class: 'row', style: 'justify-content: space-between; align-items: flex-start' }, [
+      el('div', { class: 'tablewrap', style: 'max-height: 62vh; overflow-y: auto' }, [
+        el('table', {}, [
+          el('thead', {}, [
+            el('tr', {}, [
+              el('th', {}, ['label']),
+              el('th', {}, ['address']),
+              el('th', {}, ['']),
+            ]),
+          ]),
+          body,
+        ]),
+      ]),
+      el('div', { class: 'row tight', style: 'margin-top: 12px' }, [filter, counter]),
+      el('div', { class: 'row', style: 'justify-content: space-between; align-items: flex-start; margin-top: 12px' }, [
         el('h2', { style: 'margin: 0' }, ['Addresses']),
         el('div', { class: 'row tight' }, [
           el('button', {
@@ -204,8 +205,6 @@ export function mountChains(): IdentityView {
       hint(
         'Order and labels match meltify-info exactly. Monero and Beldex come from the 25-word CryptoNote phrase derived from the sc-reduced seed; every EVM label shares one address. Below the 30 labels: the Monero subaddresses and the Cake/Unstoppable set meltify-monero prints, derived from the same seed.',
       ),
-      el('div', { class: 'row tight', style: 'margin-top: 12px' }, [filter, counter]),
-      el('div', { style: 'margin-top: 12px' }, [table]),
       el('div', { class: 'pills' }, [
         pill(`${addresses.length} labels`),
         pill('14 derivations'),

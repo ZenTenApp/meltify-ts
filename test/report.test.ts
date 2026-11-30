@@ -169,28 +169,40 @@ describe('M5: text renderer', () => {
     expect(lines[7]).toBe(report.seedHex);
     expect(lines[11]).toBe('=====BEGIN 24-WORD SEED PHRASE (charmbracelet/MELT)=====');
     expect(lines[12]).toBe(report.mnemonic24);
-    expect(lines[16]).toBe('=====BEGIN 25-WORD SEED PHRASE (CryptoNote)=====');
-    expect(lines[17]).toBe(report.legacyPhrase);
-    expect(lines[21]).toBe('----- nSecKey / hexSecKey -----');
-    expect(lines[22]).toBe(report.nsec);
-    expect(lines[23]).toBe(report.privKeyHex);
-    expect(lines[24]).toBe('----- nSecKey / hexSecKey -----');
-    expect(lines[27]).toBe('-----BEGIN OPENSSH FINGERPRINT-----');
-    expect(lines[28]).toBe(report.fingerprint);
-    expect(lines[32]).toBe('-----BEGIN OPENSSH PUBLIC KEY-----');
-    expect(lines[33]).toBe(report.publicKeyLine);
-    expect(lines[37]).toBe('----- nPubKey / hexPubKey -----');
-    expect(lines[38]).toBe(report.npub);
-    expect(lines[39]).toBe(report.pubKeyHex);
+    expect(lines[16]).toBe('----- nSecKey / hexSecKey -----');
+    expect(lines[17]).toBe(report.nsec);
+    expect(lines[18]).toBe(report.privKeyHex);
+    expect(lines[19]).toBe('----- nSecKey / hexSecKey -----');
+    expect(lines[22]).toBe('-----BEGIN OPENSSH FINGERPRINT-----');
+    expect(lines[23]).toBe(report.fingerprint);
+    expect(lines[27]).toBe('-----BEGIN OPENSSH PUBLIC KEY-----');
+    expect(lines[28]).toBe(report.publicKeyLine);
+    expect(lines[32]).toBe('----- nPubKey / hexPubKey -----');
+    expect(lines[33]).toBe(report.npub);
+    expect(lines[34]).toBe(report.pubKeyHex);
+  });
+
+  it('does not print the CryptoNote phrase', () => {
+    expect(text).not.toContain('CryptoNote');
+    expect(text).not.toContain(report.legacyPhrase);
+  });
+
+  it('prints the BIP39 passphrase only when the caller supplies it', () => {
+    const withPassphrase = renderText(report, {
+      color: false,
+      bip39Passphrase: 'card passphrase',
+    });
+    expect(withPassphrase).toContain('=====BEGIN 25TH WORD (BIP39 PASSPHRASE)=====');
+    expect(withPassphrase).toContain('card passphrase');
   });
 
   it('prints the 30 address lines in order, then a blank line and bchat', () => {
-    const addressLines = lines.slice(43, 73);
+    const addressLines = lines.slice(38, 68);
     expect(addressLines).toEqual(report.addresses.map((a) => `${a.label}:${a.address}`));
-    expect(lines[73]).toBe('');
-    expect(lines[74]).toBe(`bchat:${report.bchat}`);
-    expect(lines[75]).toBe('');
-    expect(lines).toHaveLength(77);
+    expect(lines[68]).toBe('');
+    expect(lines[69]).toBe(`bchat:${report.bchat}`);
+    expect(lines[70]).toBe('');
+    expect(lines).toHaveLength(72);
     expect(text.endsWith(`bchat:${report.bchat}\n\n`)).toBe(true);
   });
 
@@ -205,7 +217,7 @@ describe('M5: text renderer', () => {
   it('renders a stable snapshot of non-secret structure', () => {
     // Structural snapshot only: counts and labels, never secret material.
     expect(lines.filter((l) => l.includes("-----")).length).toBe(12);
-    expect(lines.filter((l) => l.includes('=====')).length).toBe(4);
+    expect(lines.filter((l) => l.includes('=====')).length).toBe(2);
     expect(lines.filter((l) => l.includes(':')).length).toBeGreaterThanOrEqual(31);
   });
 });

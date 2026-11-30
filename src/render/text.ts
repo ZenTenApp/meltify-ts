@@ -2,9 +2,9 @@
  * Text renderer reproducing `meltify-info`'s terminal layout.
  *
  * With `color: false` (and in meltify when stdout is not a TTY or NO_COLOR is
- * set) the output is plain text. It matches the Go implementation except for one
- * deliberate addition: the 25-word CryptoNote seed phrase block. Color mode
- * approximates meltify's truecolor palette.
+ * set) the output is plain text. It matches the Go implementation. The only
+ * optional addition is the `bip39Passphrase` block, which callers supply only
+ * for a selected card.
  */
 
 import type { IdentityReport } from '../core/report.js';
@@ -13,6 +13,11 @@ import { createPainters } from './style.js';
 export interface RenderTextOptions {
   /** Emit ANSI colors. Defaults to false, matching NO_COLOR/non-TTY output. */
   color?: boolean;
+  /**
+   * BIP39 passphrase (the 25th word) to print as its own block. Callers pass
+   * this only when the selected node is a card; an empty value prints nothing.
+   */
+  bip39Passphrase?: string;
 }
 
 export function renderText(report: IdentityReport, options: RenderTextOptions = {}): string {
@@ -53,8 +58,10 @@ export function renderText(report: IdentityReport, options: RenderTextOptions = 
   blankPair();
   doubleBlock('24-WORD SEED PHRASE (charmbracelet/MELT)', report.mnemonic24, true);
   blankPair();
-  doubleBlock('25-WORD SEED PHRASE (CryptoNote)', report.legacyPhrase, true);
-  blankPair();
+  if (options.bip39Passphrase !== undefined && options.bip39Passphrase !== '') {
+    doubleBlock('25TH WORD (BIP39 PASSPHRASE)', options.bip39Passphrase, true);
+    blankPair();
+  }
   rawBorderBlock('----- nSecKey / hexSecKey -----', [
     { text: report.nsec, isSensitive: true },
     { text: report.privKeyHex, isSensitive: true },

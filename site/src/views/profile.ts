@@ -49,14 +49,6 @@ export function profilePanel(node: ProfileNode, ctx: Ctx): HTMLElement {
   const npub = node.identity?.report.npub ?? '';
   const body = el('div');
 
-  body.append(
-    el('p', { class: 'hint tight' }, [
-      'Kind 0 is looked up for this node’s own npub: ',
-      el('span', { class: 'mono' }, [npub === '' ? 'not derived yet' : npub]),
-    ]),
-    el('p', { class: 'hint tight' }, [`Relays: ${DEFAULT_RELAYS.map(relayLabel).join(', ')}.`]),
-  );
-
   if (search === null) {
     body.append(
       message(
@@ -167,6 +159,14 @@ export function profilePanel(node: ProfileNode, ctx: Ctx): HTMLElement {
       ]),
       notice,
     ]),
+  );
+
+  body.append(
+    el('p', { class: 'hint tight' }, [
+      'Kind 0 is looked up for this node’s own npub: ',
+      el('span', { class: 'mono' }, [npub === '' ? 'not derived yet' : npub]),
+    ]),
+    el('p', { class: 'hint tight' }, [`Relays: ${DEFAULT_RELAYS.map(relayLabel).join(', ')}.`]),
   );
 
   const summary =

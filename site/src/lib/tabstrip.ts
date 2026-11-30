@@ -23,7 +23,11 @@ export interface StripTab {
   mark?: string;
   /** `data:` URI drawn before the label, e.g. a wallet's hashatar. Decorative. */
   icon?: string;
-  /** Hover text. Must never contain a secret. */
+  /**
+   * Hover text. Usually contains no secret; wallet and card tabs deliberately
+   * include their derivation secret so it can be checked without opening the
+   * panel.
+   */
   title?: string;
   /** Static section tab: never closable. */
   section?: boolean;
@@ -201,6 +205,43 @@ export function createStrip(): Strip {
     }
 
     const list = el('div', { class: 'strip__list', role: 'tablist', 'aria-label': options.label });
+    const prev = el('button', {
+      type: 'button',
+      class: 'strip__arrow strip__arrow--prev',
+      'aria-label': `Scroll ${options.label} left`,
+      title: 'Scroll left',
+    }, ['‹']);
+    const next = el('button', {
+      type: 'button',
+      class: 'strip__arrow strip__arrow--next',
+      'aria-label': `Scroll ${options.label} right`,
+      title: 'Scroll right',
+    }, ['›']);
+    const step = (direction: -1 | 1): void => {
+      if (grid) {
+        layout();
+        if (cycleWidth <= 0 || stepWidth <= 0) return;
+        animateTo(modulo(offset + direction * stepWidth, cycleWidth));
+        return;
+      }
+      const sample = list.querySelector<HTMLElement>('.tabitem');
+      const gap = parseFloat(getComputedStyle(list).columnGap) || 0;
+      const width = (sample?.getBoundingClientRect().width ?? 150) + gap;
+      const behavior = reducedMotion() ? 'auto' : 'smooth';
+      if (typeof list.scrollBy === 'function') {
+        list.scrollBy({ left: direction * width, behavior });
+      } else {
+        list.scrollLeft += direction * width;
+      }
+    };
+    prev.addEventListener('click', () => step(-1));
+    next.addEventListener('click', () => step(1));
+    const scroller = el('div', { class: 'strip__scroll' }, [list, prev, next]);
+    const updateArrows = (): void => {
+      const disabled = grid ? options.tabs.length <= 1 : list.scrollWidth <= list.clientWidth + 1;
+      prev.disabled = disabled;
+      next.disabled = disabled;
+    };
     const baseCycle = grid ? el('div', { class: 'strip__cycle' }) : null;
     const items = baseCycle ?? list;
     const buttons: HTMLButtonElement[] = [];
@@ -362,7 +403,7 @@ export function createStrip(): Strip {
           add,
         ]);
       }
-      root.replaceChildren(list, ...(tail === null ? [] : [tail]));
+      root.replaceChildren(scroller, ...(tail === null ? [] : [tail]));
 
       trackEl = track;
       baseCycleEl = baseCycle;
@@ -379,7 +420,7 @@ export function createStrip(): Strip {
       tabWidth = 0;
       // The leaf strip is a plain flex row: note before add, nothing sticky.
       root.replaceChildren(
-        list,
+        scroller,
         ...(note === null ? [] : [note]),
         ...(options.addHidden === true ? [] : [add]),
       );
@@ -387,6 +428,9 @@ export function createStrip(): Strip {
       void list.scrollWidth;
       list.scrollLeft = previousScrollLeft;
     }
+
+    updateArrows();
+    requestAnimationFrame(updateArrows);
 
     // Re-rendering replaces every tab. Put keyboard focus back on the same tab
     // (or its close button), otherwise ArrowRight/End drop focus to the body.

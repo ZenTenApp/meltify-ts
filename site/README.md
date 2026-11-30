@@ -43,9 +43,9 @@ Four browser-style tab rows, and the chrome docked at the bottom:
 
 | Row | Strip | Add button | Body below it |
 | --- | --- | --- | --- |
-| 1 | SSH key tabs | **+ Add key**, always labelled | draft tab body: file drop or paste, then a passphrase that stays disabled until the armored key validates as a protected Ed25519 key; **Add key** unlocks in the worker |
-| 2 | Sub-keys (wallets, subaccounts) | **+ Add sub-key (wallet)**, always labelled | draft tab body: **private name** (the subaccount string, hashed verbatim) |
-| 3 | Sub-wallets (BIP39 passphrases) | **+ Add sub-wallet**, always labelled | draft tab body: **BIP39 passphrase** (the 25th word, masked, optional) |
+| 1 | SSH key tabs | **+ Add sshkey**, always labelled | draft tab body: file drop or paste, then a passphrase that stays disabled until the armored key validates as a protected Ed25519 key; **+ Add sshkey** unlocks in the worker |
+| 2 | Sub-keys (wallets, subaccounts) | **+ Add subkey**, always labelled | draft tab body: **private name** (the subaccount string, hashed verbatim) |
+| 3 | Sub-wallets (BIP39 passphrases) | **+ Add bip39pp**, always labelled | draft tab body: **BIP39 passphrase** (the 25th word, masked, optional) |
 | 4 | Identity output | none (segmented control) | the selected output for the deepest node: **meltify-info**, **meltify-monero**, **meltify-beldex**, **Chains**, **Report**, **Profile**, **Settings**, **Info** |
 
 The add-key form also has a template selector. **Normal** creates no sub-key or
@@ -86,8 +86,8 @@ returns its card row to the default tab.
 
 The identity-output row has: **meltify-info**, **meltify-monero**,
 **meltify-beldex**, **Chains**, **Report**, **Profile**, **Settings**, and
-**Info**. `meltify-info` opens by default. **meltify-info** prints the 25-word
-CryptoNote seed even though the Go binary does not, and on a sub-wallet hides
+**Info**. `meltify-info` opens by default. On a selected card, **meltify-info**
+prints the 25th word (BIP39 passphrase) as its own block, and a sub-wallet hides
 the key material every passphrase shares (SSH public/private key, Ed25519 seed,
 24-word MELT phrase, SSH fingerprint); a checkbox restores the full output.
 **meltify-monero** reproduces the sibling binary; **meltify-beldex** mirrors its

@@ -111,7 +111,7 @@ export function mountKeyForm(key: KeyTab, onCommitted: (id: string) => void): HT
     'show',
   ]);
   const addButton = el('button', { type: 'button', class: 'btn primary', disabled: true }, [
-    'Add key',
+    '+ Add sshkey',
   ]);
   const notice = el('div', { class: 'keynotice' });
 
@@ -287,7 +287,7 @@ export function mountKeyForm(key: KeyTab, onCommitted: (id: string) => void): HT
     } catch (error) {
       notice.replaceChildren(message(failureText(error), 'err'));
     } finally {
-      addButton.textContent = 'Add key';
+      addButton.textContent = '+ Add sshkey';
       refresh();
     }
   }
@@ -303,7 +303,7 @@ export function mountKeyForm(key: KeyTab, onCommitted: (id: string) => void): HT
   });
 
   const header = el('div', { class: 'row', style: 'justify-content: space-between' }, [
-    el('h2', { style: 'margin: 0' }, ['Add an SSH key']),
+    el('h2', { style: 'margin: 0' }, ['+ Add sshkey']),
     sourceLabel,
   ]);
 

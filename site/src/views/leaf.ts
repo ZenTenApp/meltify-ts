@@ -42,6 +42,8 @@ const LEAF_TABS = [
 
 export interface LeafPanel {
   root: HTMLElement;
+  /** Breadcrumb and status chips, placed below the selected node's panel. */
+  meta: HTMLElement;
   /** The identity-output strip, hoisted into the app's sticky strip stack. */
   strip: Strip;
   render(info: LeafInfo | null, identity: Identity | null): void;
@@ -66,6 +68,8 @@ export function mountLeaf(ctx: Ctx): LeafPanel {
   let active: LeafTab = 'compat';
   let info: LeafInfo | null = null;
   let identity: Identity | null = null;
+  /** The deepest node the last draw used, so a new tab opens on meltify-info. */
+  let lastNodeId: string | null = null;
   /** What each identity panel was last drawn with, so switching stays cheap. */
   const drawn = new Map<keyof typeof views, Identity | null>();
   const drawnSetting = new Map<keyof typeof views, boolean>();
@@ -196,18 +200,22 @@ export function mountLeaf(ctx: Ctx): LeafPanel {
 
   renderStrip();
 
-  const root = el('section', { class: 'card tight leaf' }, [
-    el('div', { class: 'leaf__head' }, [crumb, pills]),
-    status,
-    body,
-  ]);
+  const root = el('section', { class: 'card tight leaf' }, [body, status]);
+  const meta = el('div', { class: 'leaf__head' }, [crumb, pills]);
 
   return {
     root,
+    meta,
     strip,
     render(nextInfo, nextIdentity) {
       info = nextInfo;
       identity = nextIdentity;
+      const nextNodeId = nextInfo?.node.id ?? null;
+      if (nextNodeId !== lastNodeId) {
+        lastNodeId = nextNodeId;
+        active = 'compat';
+        renderStrip();
+      }
       drawStatus();
       draw();
     },

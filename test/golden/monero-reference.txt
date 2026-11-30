@@ -1,7 +1,7 @@
 
-=====BEGIN 25-WORD MONERO LEGACY SEED=====
+=====BEGIN 25-WORD SEED PHRASE (CryptoNote)=====
 tossed mural diplomat jump peaches gearbox yoga hyper sphere biscuit rated powder upcoming vacation zigzags boxes ornament renting glass gained island bemused alarms bakery ornament
-=====END 25-WORD MONERO LEGACY SEED=====
+=====END 25-WORD SEED PHRASE (CryptoNote)=====
 
 
 -----BEGIN MONERO PRIMARY ADDRESS-----

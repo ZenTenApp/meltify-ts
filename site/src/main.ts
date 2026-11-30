@@ -147,7 +147,14 @@ function main(): void {
     if (space.root.parentElement !== body) body.append(space.root);
     space.render(key);
     space.leafSlot.replaceChildren();
-    if (key.status === 'ready') space.leafSlot.append(leaf.root);
+    if (key.status === 'ready') {
+      space.leafSlot.append(leaf.root);
+      // Breadcrumb and chips sit below the node panel, so they follow the
+      // whole leaf, not just the identity-output card.
+      space.root.append(leaf.meta);
+    } else {
+      leaf.meta.remove();
+    }
   }
 
   async function ensureDerived(state: AppState): Promise<void> {
@@ -335,8 +342,8 @@ function main(): void {
       mark: wallet.deriving ? '·' : profileMark(wallet),
       title:
         wallet.status === 'draft'
-          ? `${labelOf(state, wallet.id)} (unsaved)`
-          : `${labelOf(state, wallet.id)} — ${wallet.cards.length} card${wallet.cards.length === 1 ? '' : 's'} · ${profileTitle(wallet)}`,
+          ? `${labelOf(state, wallet.id)} (unsaved) — private name: ${wallet.secret === '' ? '(empty)' : wallet.secret}`
+          : `${labelOf(state, wallet.id)} — ${wallet.cards.length} card${wallet.cards.length === 1 ? '' : 's'} · private name: ${wallet.secret === '' ? '(empty)' : wallet.secret} · ${profileTitle(wallet)}`,
     }));
     walletStrip.render({
       label: 'Wallets',
@@ -357,8 +364,8 @@ function main(): void {
         ...wallets,
       ],
       activeId: key.activeWallet ?? EMPTY_WALLET,
-      addLabel: '+ Add sub-key (wallet)',
-      addTitle: 'Add sub-key (wallet)',
+      addLabel: '+ Add subkey',
+      addTitle: '+ Add subkey',
       disabled: !ready,
       disabledNote: ready ? undefined : 'add a key first',
       onSelect: (id) => selectWallet(key.id, id === EMPTY_WALLET ? null : id),
@@ -396,8 +403,8 @@ function main(): void {
       mark: card.deriving ? '·' : profileMark(card),
       title:
         card.status !== 'ready'
-          ? `${labelOf(state, card.id)} (unsaved)`
-          : `${card.secret === '' ? `${labelOf(state, card.id)} — no passphrase` : `${labelOf(state, card.id)} — passphrase set`} · ${profileTitle(card)}`,
+          ? `${labelOf(state, card.id)} (unsaved) — bip39 passphrase: ${card.secret === '' ? '(empty)' : card.secret}`
+          : `${labelOf(state, card.id)} — bip39 passphrase: ${card.secret === '' ? '(empty)' : card.secret} · ${profileTitle(card)}`,
     }));
     cardStrip.render({
       label: 'Sub-wallets (BIP39 passphrase)',
@@ -413,8 +420,8 @@ function main(): void {
         ...cardTabs,
       ],
       activeId: host.activeCard ?? EMPTY_CARD,
-      addLabel: '+ Add sub-wallet',
-      addTitle: 'Add sub-wallet',
+      addLabel: '+ Add bip39pp',
+      addTitle: '+ Add bip39pp',
       disabled: !ready,
       disabledNote: !ready
         ? key.status === 'ready'
@@ -586,8 +593,8 @@ function main(): void {
       variant: 'major',
       grid: true,
       activeId,
-      addLabel: '+ Add key',
-      addTitle: 'Add SSH key',
+      addLabel: '+ Add sshkey',
+      addTitle: '+ Add sshkey',
       tabs: keys.map((key) => ({
         id: key.id,
         label: labelOf(state, key.id),
@@ -642,6 +649,7 @@ function main(): void {
     for (const view of sectionViews.values()) view.remove();
     sectionViews.clear();
     leaf.root.remove();
+    leaf.meta.remove();
     clearProfileBook(profileBook);
     resetAll();
     toast(message);

@@ -3,7 +3,8 @@
  * palette. The copy button and the .txt download stay plain and unfiltered.
  *
  * Two deliberate differences:
- *   - the 25-word CryptoNote seed block is printed here but not by the binary;
+ *   - on a selected card, the 25th word (BIP39 passphrase) is printed as its
+ *     own block;
  *   - on a sub-wallet (card) the key material that every passphrase shares is
  *     hidden by default. A checkbox brings the full output back.
  */
@@ -41,14 +42,19 @@ export function mountCompat(ctx: Ctx): IdentityView {
     }
 
     const report = identity.report;
-    // Copy and download always use the full text: that is the binary output.
-    const plain = renderText(report, { color: false });
     const card = kind === 'card';
+    // Copy and download always use the full text. The BIP39 passphrase block is
+    // printed only for a selected card; the binary has no passphrase input.
+    const renderOptions = (color: boolean): { color: boolean; bip39Passphrase?: string } =>
+      card && identity.bip39Passphrase !== ''
+        ? { color, bip39Passphrase: identity.bip39Passphrase }
+        : { color };
+    const plain = renderText(report, renderOptions(false));
     const hide = card && !showKeyMaterial;
     const visiblePlain = hide ? hideCardKeyMaterial(plain) : plain;
     const visibleColored = hide
-      ? hideCardKeyMaterial(renderText(report, { color: true }))
-      : renderText(report, { color: true });
+      ? hideCardKeyMaterial(renderText(report, renderOptions(true)))
+      : renderText(report, renderOptions(true));
     const lines = visiblePlain.split('\n').length;
 
     const toggle = card
@@ -67,7 +73,8 @@ export function mountCompat(ctx: Ctx): IdentityView {
 
     root.replaceChildren(
       el('section', { class: 'card' }, [
-        el('div', { class: 'row', style: 'justify-content: space-between' }, [
+        el('pre', { class: 'textout' }, ansiToNodes(visibleColored)),
+        el('div', { class: 'row', style: 'justify-content: space-between; margin-top: 12px' }, [
           el('h2', { style: 'margin: 0' }, ['meltify-info output']),
           el('div', { class: 'row tight' }, [
             copyAction(plain, 'full meltify-info output (including key material)'),
@@ -81,7 +88,7 @@ export function mountCompat(ctx: Ctx): IdentityView {
           ]),
         ]),
         hint(
-          'Colours are the ones meltify-info paints on a TTY: borders in bold white, public values green, secret values red. This view also prints the 25-word CryptoNote seed, which the binary does not. Copy and download stay plain and unfiltered.',
+          'Colours are the ones meltify-info paints on a TTY: borders in bold white, public values green, secret values red. On a card, the 25th word (BIP39 passphrase) is printed as its own block. Copy and download stay plain and unfiltered.',
         ),
         card
           ? hint(
@@ -90,14 +97,11 @@ export function mountCompat(ctx: Ctx): IdentityView {
                 : 'Showing the full output, including key material every passphrase shares.',
             )
           : null,
-        el('div', { style: 'margin-top: 12px' }, [
-          el('pre', { class: 'textout' }, ansiToNodes(visibleColored)),
-        ]),
         toggle,
         el('div', { class: 'pills' }, [
           pill(`${lines} lines`),
           pill(card ? (hide ? 'card view: filtered' : 'card view: full') : 'full output'),
-          pill('plain download = full binary output + 25 words'),
+          pill('plain download = full output'),
           ...(identity.subaccount === ''
             ? []
             : [pill(`subaccount: ${ctx.showPrivateName() ? identity.subaccount : 'set'}`, 'ok')]),

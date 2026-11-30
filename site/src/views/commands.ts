@@ -66,7 +66,8 @@ export function mountCommand(ctx: Ctx, command: CommandId): IdentityView {
 
     root.replaceChildren(
       el('section', { class: 'card' }, [
-        el('div', { class: 'row', style: 'justify-content: space-between' }, [
+        el('pre', { class: 'textout' }, ansiToNodes(colored)),
+        el('div', { class: 'row', style: 'justify-content: space-between; margin-top: 12px' }, [
           el('h2', { style: 'margin: 0' }, [`${name} output`]),
           el('div', { class: 'row tight' }, [
             copyAction(plain, `plain ${name} output`),
@@ -81,12 +82,9 @@ export function mountCommand(ctx: Ctx, command: CommandId): IdentityView {
         ]),
         hint(
           command === 'monero'
-            ? 'Reproduces the sibling binary: the 25-word legacy seed and addresses, then the Unstoppable/Cake section. Copy and download are the plain NO_COLOR form.'
+            ? 'Reproduces the sibling binary: the 25-word CryptoNote seed and addresses, then the Unstoppable/Cake section. Copy and download are the plain NO_COLOR form.'
             : 'Mirrors the monero renderer’s legacy section with Beldex labels and addresses, plus the BCHat chat id. The exact Beldex spacing is provisional until a Go reference output is captured.',
         ),
-        el('div', { style: 'margin-top: 12px' }, [
-          el('pre', { class: 'textout' }, ansiToNodes(colored)),
-        ]),
         el('div', { class: 'pills' }, [
           pill(`${lines} lines`),
           pill(command === 'monero' ? 'monero = Go parity target' : 'beldex = provisional layout'),

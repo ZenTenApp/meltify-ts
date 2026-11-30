@@ -63,9 +63,9 @@ export function mountInfo(): InfoView {
 
     root.replaceChildren(
       el('section', { class: 'card' }, [
-        el('h2', {}, ['Info']),
+        el('div', { class: 'blocks' }, [block]),
+        el('h2', { style: 'margin-top: 12px' }, ['Info']),
         hint(description),
-        el('div', { class: 'blocks', style: 'margin-top: 14px' }, [block]),
       ]),
     );
   };
