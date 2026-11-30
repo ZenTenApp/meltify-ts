@@ -1,3 +1,15 @@
+# [1.9.0](https://github.com/ZenTenApp/meltify-ts/compare/v1.8.0...v1.9.0) (2026-11-30)
+
+
+### Bug Fixes
+
+* failing tests ([fa0b471](https://github.com/ZenTenApp/meltify-ts/commit/fa0b471706a6491ae4627779c9c099c7d15cf96f))
+
+
+### Features
+
+* add more meltify commands and update ui ([1f7a650](https://github.com/ZenTenApp/meltify-ts/commit/1f7a650123fc76ec54133d3d479f7a3eac806843))
+
 # [1.8.0](https://github.com/ZenTenApp/meltify-ts/compare/v1.7.0...v1.8.0) (2026-11-26)
 
 
