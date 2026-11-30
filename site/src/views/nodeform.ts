@@ -50,7 +50,7 @@ export function mountNodeForm(options: NodeFormOptions): HTMLElement {
   });
   const reveal = el('button', { type: 'button', class: 'btn ghost small' }, ['show']);
   const create = el('button', { type: 'button', class: 'btn primary' }, [
-    wallet ? 'Add wallet' : 'Add card',
+    wallet ? 'Add sub-key (wallet)' : 'Add sub-wallet',
   ]);
   const cancel = el('button', { type: 'button', class: 'btn ghost' }, ['Cancel']);
   const notice = el('div');
@@ -63,7 +63,7 @@ export function mountNodeForm(options: NodeFormOptions): HTMLElement {
       );
     }
     return hint(
-      'The card secret is the BIP39 passphrase, masked here and never trimmed. Leave it empty for the standard derivation — that is a real card, just the one every BIP39 wallet matches.',
+      'This sub-wallet is defined by its BIP39 passphrase (the 25th word). It is masked here and never trimmed. Leave it empty for the standard derivation — that is a real sub-wallet, just the one every BIP39 wallet matches.',
     );
   };
 
@@ -104,13 +104,17 @@ export function mountNodeForm(options: NodeFormOptions): HTMLElement {
   const root = el('section', { class: 'card draftcard' }, [
     el('div', { class: 'row', style: 'justify-content: space-between' }, [
       el('h2', { style: 'margin: 0' }, [
-        wallet ? `New wallet in ${options.parent}` : `New card in ${options.parent}`,
+        wallet
+          ? `New sub-key (wallet) in ${options.parent}`
+          : `New sub-wallet (BIP39 passphrase) in ${options.parent}`,
       ]),
       el('span', { class: 'pill' }, ['unsaved tab']),
     ]),
     byteRule(),
     el('label', { class: 'field', style: 'margin-top: 14px' }, [
-      el('span', { class: 'label' }, [wallet ? 'private name (required)' : 'secret (optional)']),
+      el('span', { class: 'label' }, [
+        wallet ? 'private name (required)' : 'BIP39 passphrase (optional)',
+      ]),
       el('div', { class: 'row tight' }, [secret, ...(wallet ? [] : [reveal])]),
     ]),
     warn,

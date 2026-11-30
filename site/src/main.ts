@@ -1,10 +1,10 @@
 /**
  * App shell.
  *
- * Three tab strips — SSH keys, wallets, cards — plus a fixed row of sections
- * (self-check, key tools, phrase lab) inside the key strip. The deepest
- * selected tab is the *leaf*, and the leaf's identity is what the panel at the
- * bottom renders.
+ * Four tab strips — SSH keys, sub-keys (wallets), sub-wallets (cards), and the
+ * identity output — plus a fixed row of sections (self-check, key tools, phrase
+ * lab) inside the key strip. The deepest selected tab is the *leaf*, and the
+ * leaf's identity is what the panel at the bottom renders.
  *
  * Every view is built once and updated in place: switching tabs never loses
  * typed input, and nothing survives a reload (there is no storage anywhere).
@@ -104,6 +104,7 @@ function main(): void {
   };
 
   const leaf: LeafPanel = mountLeaf(ctx);
+  stripHost.append(leaf.strip.root);
 
   const SECTION_BUTTONS: readonly { id: SectionId; element: HTMLButtonElement }[] = [
     { id: 'selfcheck', element: must<HTMLButtonElement>('#sec-selfcheck') },
@@ -356,8 +357,8 @@ function main(): void {
         ...wallets,
       ],
       activeId: key.activeWallet ?? EMPTY_WALLET,
-      addLabel: '+ Add wallet',
-      addTitle: 'Add wallet',
+      addLabel: '+ Add sub-key (wallet)',
+      addTitle: 'Add sub-key (wallet)',
       disabled: !ready,
       disabledNote: ready ? undefined : 'add a key first',
       onSelect: (id) => selectWallet(key.id, id === EMPTY_WALLET ? null : id),
@@ -399,7 +400,7 @@ function main(): void {
           : `${card.secret === '' ? `${labelOf(state, card.id)} — no passphrase` : `${labelOf(state, card.id)} — passphrase set`} · ${profileTitle(card)}`,
     }));
     cardStrip.render({
-      label: 'Cards',
+      label: 'Sub-wallets (BIP39 passphrase)',
       variant: 'minor',
       grid: true,
       tabs: [
@@ -412,8 +413,8 @@ function main(): void {
         ...cardTabs,
       ],
       activeId: host.activeCard ?? EMPTY_CARD,
-      addLabel: '+ Add card',
-      addTitle: 'Add card',
+      addLabel: '+ Add sub-wallet',
+      addTitle: 'Add sub-wallet',
       disabled: !ready,
       disabledNote: !ready
         ? key.status === 'ready'
@@ -525,6 +526,7 @@ function main(): void {
         { strip: majorStrip, id: null },
         { strip: walletStrip, id: null },
         { strip: cardStrip, id: null },
+        { strip: leaf.strip, id: null },
       ];
     }
     const key = activeKey(state);
@@ -533,6 +535,7 @@ function main(): void {
         { strip: majorStrip, id: null },
         { strip: walletStrip, id: null },
         { strip: cardStrip, id: null },
+        { strip: leaf.strip, id: null },
       ];
     }
     const wallet = key.wallets.find((entry) => entry.id === key.activeWallet) ?? null;
@@ -541,6 +544,7 @@ function main(): void {
       { strip: majorStrip, id: key.id },
       { strip: walletStrip, id: key.activeWallet ?? EMPTY_WALLET },
       { strip: cardStrip, id: host.activeCard ?? EMPTY_CARD },
+      { strip: leaf.strip, id: leaf.activeId() },
     ];
   }
 
@@ -608,6 +612,7 @@ function main(): void {
     });
 
     if (state.section !== 'key') {
+      leaf.setVisible(false);
       renderWalletStrip(state, null);
       renderCardStrip(state, null, null);
       showSection(state.section);
@@ -615,7 +620,11 @@ function main(): void {
       return;
     }
     const key = activeKey(state);
-    if (key === null) return;
+    if (key === null) {
+      leaf.setVisible(false);
+      return;
+    }
+    leaf.setVisible(key.status === 'ready');
     const wallet = key.wallets.find((entry) => entry.id === key.activeWallet) ?? null;
     renderWalletStrip(state, key);
     renderCardStrip(state, key, wallet);

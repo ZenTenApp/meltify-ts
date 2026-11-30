@@ -28,6 +28,7 @@ function publicSnapshot(report: IdentityReport, identity: Identity): Record<stri
     // standard derivation, which is what the addresses already say.
     ...(identity.bip39Passphrase === '' ? {} : { bip39Passphrase: '[set — not exported]' }),
     fingerprint: report.fingerprint,
+    masterFingerprint: report.masterFingerprint,
     publicKeyLine: report.publicKeyLine,
     npub: report.npub,
     pubKeyHex: report.pubKeyHex,
@@ -106,7 +107,7 @@ export function mountReport(ctx: Ctx): IdentityView {
         valueBlock('melt phrase', report.mnemonic24, { masked: true, note: '24 words' }),
         valueBlock('cryptonote phrase', report.legacyPhrase, {
           masked: true,
-          note: '25 words, not printed by meltify-info',
+          note: '25 words',
         }),
         valueBlock('nostr secret', report.nsec, { masked: true, note: 'nsec' }),
         valueBlock('nostr private key', report.privKeyHex, { masked: true, note: 'hex' }),
@@ -117,6 +118,9 @@ export function mountReport(ctx: Ctx): IdentityView {
       el('h2', {}, ['Public identity']),
       el('div', { class: 'blocks' }, [
         valueBlock('ssh fingerprint', report.fingerprint, { note: 'SHA256' }),
+        valueBlock('BIP32 master fingerprint', report.masterFingerprint, {
+          note: 'm/ root key; hash160 of the master public key, 8 hex',
+        }),
         valueBlock('public key', report.publicKeyLine, { note: 'authorized_keys form' }),
         valueBlock('nostr public', report.npub, { note: 'npub' }),
         valueBlock('nostr public key', report.pubKeyHex, { note: 'hex' }),

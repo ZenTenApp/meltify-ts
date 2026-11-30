@@ -87,7 +87,9 @@ function inspectArmoredKey(pem: string): Inspection {
 }
 
 export function mountKeyForm(key: KeyTab, onCommitted: (id: string) => void): HTMLElement {
-  const fileInput = el('input', { type: 'file', accept: '.pem,.key,.txt,text/plain', hidden: true });
+  // No `accept` filter: it cannot express extensionless names such as id_ed25519,
+  // and the file is validated as an OpenSSH key after it is read.
+  const fileInput = el('input', { type: 'file', hidden: true });
   const dropTarget = el('div', { class: 'drop', tabindex: '0', role: 'button' }, [
     el('strong', {}, ['Choose a key file']),
     el('div', {}, ['or drop id_ed25519 here — it is read locally and never uploaded']),
@@ -119,7 +121,8 @@ export function mountKeyForm(key: KeyTab, onCommitted: (id: string) => void): HT
     {
       id: 'testnet',
       label: 'testnet',
-      description: 'Adds a ready wallet with private name “testnet1” and a card with BIP39 passphrase “card1”.',
+      description:
+        'Adds nine ready sub-keys with private names “testnet1”…“testnet9”, each with three sub-wallets (BIP39 passphrases “card1”…“card3”).',
     },
     {
       id: 'starter',
@@ -263,11 +266,20 @@ export function mountKeyForm(key: KeyTab, onCommitted: (id: string) => void): HT
         return;
       }
       if (template === 'testnet') {
-        applyKeyTemplate(key.id, { walletSecret: 'testnet1', cardSecret: 'card1' });
+        applyKeyTemplate(key.id, {
+          wallets: Array.from({ length: 9 }, (_, index) => ({
+            secret: `testnet${index + 1}`,
+            cards: [{ secret: 'card1' }, { secret: 'card2' }, { secret: 'card3' }],
+          })),
+        });
       } else if (template === 'starter') {
         applyKeyTemplate(key.id, {
-          walletSecret: passphrase.value,
-          cardSecret: passphrase.value,
+          wallets: [
+            {
+              secret: passphrase.value,
+              cards: [{ secret: passphrase.value }],
+            },
+          ],
         });
       }
       toast('Key tab added');

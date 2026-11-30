@@ -50,9 +50,10 @@ console.log(renderText(report, { color: false }));
 ```
 
 `buildIdentityReport` returns a presentation-agnostic `IdentityReport`
-(`addresses`, `npub`/`nsec`, `fingerprint`, `publicKeyLine`, `bchat`, ...).
-`renderText` reproduces meltify's terminal layout; with `color: false` it is plain text
-intended to be byte-identical to Go's `NO_COLOR=1` output.
+(`addresses`, `npub`/`nsec`, `fingerprint`, `masterFingerprint`, `publicKeyLine`,
+`bchat`, ...). `renderText` reproduces meltify's terminal layout plus a 25-word
+CryptoNote seed block; with `color: false` it is plain text, byte-identical to
+Go's `NO_COLOR=1` output apart from that block.
 
 For a subaccount (`meltify-info --subaccount <label>`), use `buildSubaccountReport`:
 
@@ -129,7 +130,7 @@ Unprotected keys are rejected on purpose, matching meltify's policy.
 Derivations are locked by golden vectors copied from the Go repo
 (`internal/derive/golden.go`, itself captured from seedify v1.36.0):
 
-- 24-word MELT phrase, npub/nsec/hex, and all 14 chain derivations
+- 24-word MELT phrase, 25-word CryptoNote phrase, npub/nsec/hex, BIP32 master fingerprint, and all 14 chain derivations
   (BTC, BCH, ETH+EIP-55, SOL, TRX, LTC, DOGE, ATOM, XRP, XLM, SUI, SP, TON, XMR, BDX)
 - 25-word CryptoNote phrase encode/decode and `scReduce32`
 - Monero and Beldex legacy primaries, their `(0,1)` subaddresses, and the Cake Wallet
@@ -219,8 +220,13 @@ written by semantic-release, so do not edit either by hand.
   claimed. Plain (`NO_COLOR`) output is the parity target.
 - **`man` / `completion` subcommands** are omitted; not relevant to the core.
 - **Subaddresses** are derived by `moneroAddressesFromLegacy` / `beldexAddressesFromLegacy` and
-  printed by `renderMoneroText`; `meltify-info`'s own output still lists only the primaries, so
-  `renderText` is unchanged.
+  printed by `renderMoneroText` / `renderBeldexText`; `meltify-info`'s own output still lists
+  only the primaries.
+- **`renderText` prints the 25-word CryptoNote seed** after the 24-word MELT phrase. The Go
+  binary does not, so this is a deliberate difference; the site can hide it per view.
+- **`masterFingerprint`** is the BIP32 `m/` root fingerprint (`hash160` of the master public
+  key, 8 hex chars), shown like Sparrow's master fingerprint. It is not the SSH SHA256
+  fingerprint (`fingerprint`) and moves with the BIP39 passphrase.
 - **`--subaccount`** is exposed by the library and the site:
   `deriveSubaccountSeed(seed, label)` is the pure derivation, and
   `buildSubaccountReport({ seed, label, passphrase })` returns the report with the
@@ -233,8 +239,9 @@ written by semantic-release, so do not edit either by hand.
   accepted; meltify's documented input is an OpenSSH-format Ed25519 key.
 - **The site recommends a BIP39 passphrase; neither it nor the library requires one.**
   Upstream has no such flag. Left empty (the default), a site report reproduces
-  `meltify-info` row for row. Filled in, the fingerprint, the 24 words, the CryptoNote
-  phrase and the Monero/Beldex/BChat rows still match and the chain addresses do not —
+  `meltify-info` row for row. Filled in, the SSH fingerprint, the 24 words, the CryptoNote
+  phrase and the Monero/Beldex/BChat rows still match, while the BIP32 master fingerprint
+  and the chain addresses do not —
   which is the point: it makes "which passphrase does this wallet use?" an explicit,
   answered question instead of a silent assumption. The core keeps `''` as its default
   so the differential suite and every golden stay valid.

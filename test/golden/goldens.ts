@@ -46,6 +46,9 @@ export const GOLDEN = {
   // sc-reduced seed -> Montgomery u, tagged 0xBD). The Go test derives this from
   // its own implementation, so it is not an independent pin upstream.
   bchat: 'bdcdd6e612dc6ac3edbc24da774bc6cfabc6c26ae7a4762b7612750329a7df1d35',
+
+  // BIP32 master fingerprint of the standard BIP39 seed for mnemonic24.
+  masterFingerprint: '3e1f3ae0',
 } as const;
 
 /**
