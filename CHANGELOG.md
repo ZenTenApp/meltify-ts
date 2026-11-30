@@ -1,3 +1,10 @@
+# [1.10.0](https://github.com/ZenTenApp/meltify-ts/compare/v1.9.0...v1.10.0) (2026-11-30)
+
+
+### Features
+
+* update tab scrolling ([feaae42](https://github.com/ZenTenApp/meltify-ts/commit/feaae423901a4190c66ca45f5bf951c1fad0b4e1))
+
 # [1.9.0](https://github.com/ZenTenApp/meltify-ts/compare/v1.8.0...v1.9.0) (2026-11-30)
 
 
