@@ -1,3 +1,10 @@
+# [1.11.0](https://github.com/ZenTenApp/meltify-ts/compare/v1.10.0...v1.11.0) (2026-12-02)
+
+
+### Features
+
+* optional bcrypt rounds range for parseEncryptedOpenSSHKey ([19e41f8](https://github.com/ZenTenApp/meltify-ts/commit/19e41f86396e77dd2a159f4c06121c54b51cb312))
+
 # [1.10.0](https://github.com/ZenTenApp/meltify-ts/compare/v1.9.0...v1.10.0) (2026-11-30)
 
 
