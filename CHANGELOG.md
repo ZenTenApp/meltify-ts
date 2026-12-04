@@ -1,3 +1,10 @@
+## [1.11.1](https://github.com/ZenTenApp/meltify-ts/compare/v1.11.0...v1.11.1) (2026-12-04)
+
+
+### Bug Fixes
+
+* build dist on install from a git tag ([e11f5f1](https://github.com/ZenTenApp/meltify-ts/commit/e11f5f164697c0bcb8adf3a1524b67c9245a53b8))
+
 # [1.11.0](https://github.com/ZenTenApp/meltify-ts/compare/v1.10.0...v1.11.0) (2026-12-02)
 
 
