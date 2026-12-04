@@ -12,6 +12,7 @@
     "test:watch": "vitest",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "build": "tsc -p tsconfig.build.json",
+    "prepare": "npm run build",
     "check:core": "esbuild src/index.ts --bundle --platform=neutral --format=esm --outfile=dist/core-neutral-check.mjs --log-level=warning",
     "verify": "npm run typecheck && npm run demo:typecheck && npm run site:typecheck && npm run test && npm run check:core && npm run build",
     "demo": "node examples/browser-demo/dev.mjs",
@@ -37,6 +38,12 @@
     "typescript": "^5.7.0",
     "vitest": "^5.0.5"
   },
+  "files": [
+    "dist/**/*.js",
+    "dist/**/*.d.ts",
+    "!dist/core-neutral-check.mjs",
+    "NOTICE"
+  ],
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
   "exports": {

@@ -227,6 +227,19 @@ live page, and only then tags `vX.Y.Z` and publishes the GitHub Release with the
 bundle tarball attached. `CHANGELOG.md` and the version in `package.json` are
 written by semantic-release, so do not edit either by hand.
 
+### Installing from a release tag
+
+The package is not published to a registry. Other projects pin a release tag:
+
+```sh
+npm install "git+ssh://git@github.com/ZenTenApp/meltify-ts.git#vX.Y.Z"
+```
+
+Tags hold no built `dist/`, so npm runs the `prepare` script (`npm run build`)
+after fetching the tag. The `files` list in `package.json` is what ships:
+`dist/` (minus the `check:core` bundle) and `NOTICE`. Without it npm would apply
+`.gitignore` and leave `dist/` out.
+
 ## Notes and intentional deviations
 
 - **Color output** approximates meltify's truecolor palette; ANSI byte-parity is not
