@@ -9,6 +9,7 @@
 import {
   MeltifyError,
   buildIdentityReport,
+  buildJointReport,
   buildSubaccountReport,
   decodeLegacyMnemonic,
   encodeLegacyMnemonic,
@@ -96,6 +97,14 @@ function run(request: WorkerRequest): WorkerResult {
         keyBodyB64: key.keyBodyB64,
         elapsedMs: performance.now() - started,
       };
+    }
+    case 'joint': {
+      const started = performance.now();
+      const report = buildJointReport({
+        privKeyHex: request.privKeyHex,
+        npub: request.npub,
+      });
+      return { op: 'joint', report, elapsedMs: performance.now() - started };
     }
     case 'selfcheck':
       return selfCheck();

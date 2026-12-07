@@ -7,7 +7,8 @@
  * leaf's identity is what the panel at the bottom renders.
  *
  * Every view is built once and updated in place: switching tabs never loses
- * typed input, and nothing survives a reload (there is no storage anywhere).
+ * typed input. The only value that survives a reload is the Joint counterparty
+ * npub, kept in localStorage by the Joint view.
  */
 
 import './styles/main.css';

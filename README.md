@@ -75,6 +75,23 @@ const sub = buildSubaccountReport({ seed: parsed.seed, label: 'work', passphrase
 console.log(renderText(sub.report, { color: false })); // sub.report, sub.seed, sub.pem
 ```
 
+For a joint identity, each side passes its own Nostr secret and the other side's
+`npub`. The secp256k1 ECDH x-coordinate is used as the seed for a full report,
+so both sides get the same report text:
+
+```ts
+import { buildJointReport } from 'meltify-ts';
+
+const shared = buildJointReport({
+  privKeyHex: myNostrPrivKeyHex,
+  npub: theirNpub,
+});
+console.log(renderText(shared, { color: false }));
+```
+
+The report's private-key block is a valid unencrypted OpenSSH key body for the
+shared seed, built deterministically so the output is identical on both sides.
+
 ### BIP39 passphrase (optional in the core, optional and recommended in the site)
 
 Both report builders take an optional `bip39Passphrase` — the "25th word" fed to the

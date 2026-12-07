@@ -98,6 +98,16 @@ export async function marshalKey(
   >;
 }
 
+export async function deriveJoint(
+  privKeyHex: string,
+  npub: string,
+): Promise<Extract<WorkerResult, { op: 'joint' }>> {
+  return (await send({ op: 'joint', privKeyHex, npub })) as Extract<
+    WorkerResult,
+    { op: 'joint' }
+  >;
+}
+
 export async function runSelfCheck(): Promise<Extract<WorkerResult, { op: 'selfcheck' }>> {
   return (await send({ op: 'selfcheck' })) as Extract<WorkerResult, { op: 'selfcheck' }>;
 }

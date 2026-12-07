@@ -1,6 +1,6 @@
 /**
  * The leaf panel: whatever the deepest selected tab derives, as meltify-info /
- * Chains / Report, plus the node's Profile, Settings and Info tabs. One instance
+ * Chains / Joint / Report, plus the node's Profile, Settings and Info tabs. One instance
  * for the whole app; whichever key tab is showing adopts it.
  *
  * Each identity panel renders lazily, so a derivation only pays for the panel on
@@ -14,6 +14,7 @@ import { mountChains } from './chains.ts';
 import { mountCommand } from './commands.ts';
 import { mountCompat } from './compat.ts';
 import { mountInfo } from './info.ts';
+import { mountJoint } from './joint.ts';
 import { profilePanel } from './profile.ts';
 import { mountReport } from './report.ts';
 import { mountSettings } from './settings.ts';
@@ -24,6 +25,7 @@ type LeafTab =
   | 'monero'
   | 'beldex'
   | 'chains'
+  | 'joint'
   | 'report'
   | 'profile'
   | 'settings'
@@ -34,6 +36,7 @@ const LEAF_TABS = [
   { id: 'monero', label: 'meltify-monero', section: true },
   { id: 'beldex', label: 'meltify-beldex', section: true },
   { id: 'chains', label: 'Chains', section: true },
+  { id: 'joint', label: 'Joint', section: true },
   { id: 'report', label: 'Report', section: true },
   { id: 'profile', label: 'Profile', section: true },
   { id: 'settings', label: 'Settings', section: true },
@@ -57,6 +60,7 @@ export function mountLeaf(ctx: Ctx): LeafPanel {
   const views = {
     report: mountReport(ctx),
     chains: mountChains(),
+    joint: mountJoint(ctx),
     compat: mountCompat(ctx),
     monero: mountCommand(ctx, 'monero'),
     beldex: mountCommand(ctx, 'beldex'),
