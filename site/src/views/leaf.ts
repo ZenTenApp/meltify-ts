@@ -99,6 +99,10 @@ export function mountLeaf(ctx: Ctx): LeafPanel {
       active = id as LeafTab;
       renderStrip();
       draw();
+      // A section tab lives outside the store, so its click does not trigger the
+      // shell's reveal pass. Slide it to the left edge here, as the key, wallet
+      // and card strips do.
+      strip.reveal(active);
     },
     onAdd: () => undefined,
   });
