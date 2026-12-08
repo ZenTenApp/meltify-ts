@@ -108,16 +108,32 @@ jobs:
           npm pack
           TARBALL="meltify-ts-$VERSION.tgz"
           test -f "$TARBALL" || { echo "::error::npm pack did not produce $TARBALL"; exit 1; }
+
+          # Both streams are read to completion before anything is matched.
+          # `tar … | grep -q` is not used here: grep exits at the first match,
+          # tar then dies of SIGPIPE ("tar: stdout: write error"), and
+          # `set -o pipefail` turns that into a failed step on a passing check.
+          # That is how this step failed on v1.13.0.
+          FILES="$(mktemp)"
+          MANIFEST="$(mktemp)"
+          tar -tzf "$TARBALL" > "$FILES"
+          tar -xOzf "$TARBALL" package/package.json > "$MANIFEST"
+
           # The manifest inside the tarball is what a consumer actually gets.
-          if ! tar -xOzf "$TARBALL" package/package.json | grep -q "\"version\": \"$VERSION\""; then
+          # Whitespace is optional in JSON, so the separator is matched as such.
+          if ! grep -Eq "\"version\"[[:space:]]*:[[:space:]]*\"$VERSION\"" "$MANIFEST"; then
             echo "::error::$TARBALL does not carry version $VERSION"; exit 1
           fi
           # Entry point and types must exist, or the pin resolves to nothing.
-          tar -tzf "$TARBALL" | grep -qx 'package/dist/index.js'
-          tar -tzf "$TARBALL" | grep -qx 'package/dist/index.d.ts'
-          if tar -tzf "$TARBALL" | grep -qE '^package/(src|test|site|examples)/'; then
+          for path in package/dist/index.js package/dist/index.d.ts; do
+            if ! grep -qx "$path" "$FILES"; then
+              echo "::error::$TARBALL is missing $path"; exit 1
+            fi
+          done
+          if grep -qE '^package/(src|test|site|examples)/' "$FILES"; then
             echo '::error::source files leaked into the tarball'; exit 1
           fi
+          echo "tarball entries: $(wc -l < "$FILES")"
           ls -l "$TARBALL"
 
       # The real run: bumps package.json, writes CHANGELOG.md, commits both to
