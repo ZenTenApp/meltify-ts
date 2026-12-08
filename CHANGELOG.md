@@ -1,3 +1,15 @@
+# [1.13.0](https://github.com/ZenTenApp/meltify-ts/compare/v1.12.0...v1.13.0) (2026-12-08)
+
+
+### Bug Fixes
+
+* release build ([bc5a81b](https://github.com/ZenTenApp/meltify-ts/commit/bc5a81b66e8c079a25caa3a754e432fee92c7fdb))
+
+
+### Features
+
+* remove site ([6bc2a79](https://github.com/ZenTenApp/meltify-ts/commit/6bc2a793fcbc5e7a4783d5f1687148b7e1a2cb82))
+
 # [1.12.0](https://github.com/ZenTenApp/meltify-ts/compare/v1.11.1...v1.12.0) (2026-12-08)
 
 
