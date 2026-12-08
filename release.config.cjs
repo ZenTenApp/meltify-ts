@@ -22,8 +22,11 @@ module.exports = {
     [
       '@semantic-release/github',
       {
-        // No assets. The package is installed from the tag, not from a bundle;
-        // the front end is a separate repository and has its own deploy.
+        // Staged by the "Pack the installable tarball" step in release.yml. This
+        // is the artifact consumers pin by release-asset URL, so an install
+        // needs no git clone and no install-time build. The glob matches whatever
+        // version the dry run computed; the step fails if the name is wrong.
+        assets: [{ path: 'meltify-ts-*.tgz', label: 'meltify-ts npm tarball' }],
       },
     ],
     [

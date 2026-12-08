@@ -83,10 +83,47 @@ jobs:
       # one `if` would need a dependent job, which reintroduces the stale-checkout
       # "branch is behind → no publish" race. The repetition is deliberate.
 
+      # Packs the installable artifact before the publish step, because
+      # @semantic-release/github uploads the assets named in release.config.cjs
+      # as part of that step. Consumers install this tarball by release-asset
+      # URL, so they need no git clone and no install-time build.
+      #
+      # npm reads the name and version from package.json, and semantic-release
+      # bumps package.json only at publish time, so the version is written first.
+      # It is the same value the dry run computed, so the later bump is a
+      # no-op in effect. `npm pkg set` is used rather than `npm version`: it does
+      # not consult git, and this job's tree is clean but not the point.
+      #
+      # `npm pack` runs `prepare` (the tsc build), so the tarball's dist/ is
+      # built from this commit's src/. The checks below are what stops a
+      # tarball with the wrong version or with source inside it from being
+      # attached to a tag.
+      - name: Pack the installable tarball
+        if: steps.dry.outputs.new_release_published == 'true'
+        env:
+          VERSION: ${{ steps.dry.outputs.new_release_version }}
+        run: |
+          set -euo pipefail
+          npm pkg set "version=$VERSION"
+          npm pack
+          TARBALL="meltify-ts-$VERSION.tgz"
+          test -f "$TARBALL" || { echo "::error::npm pack did not produce $TARBALL"; exit 1; }
+          # The manifest inside the tarball is what a consumer actually gets.
+          if ! tar -xOzf "$TARBALL" package/package.json | grep -q "\"version\": \"$VERSION\""; then
+            echo "::error::$TARBALL does not carry version $VERSION"; exit 1
+          fi
+          # Entry point and types must exist, or the pin resolves to nothing.
+          tar -tzf "$TARBALL" | grep -qx 'package/dist/index.js'
+          tar -tzf "$TARBALL" | grep -qx 'package/dist/index.d.ts'
+          if tar -tzf "$TARBALL" | grep -qE '^package/(src|test|site|examples)/'; then
+            echo '::error::source files leaked into the tarball'; exit 1
+          fi
+          ls -l "$TARBALL"
+
       # The real run: bumps package.json, writes CHANGELOG.md, commits both to
       # master with `[skip ci]`, tags vX.Y.Z, and publishes the GitHub Release with
-      # generated notes. Same version the dry run computed (no new
-      # commits land between them within this job).
+      # generated notes and the tarball above. Same version the dry run computed
+      # (no new commits land between them within this job).
       - name: Publish release (semantic-release)
         if: steps.dry.outputs.new_release_published == 'true'
         uses: cycjimmy/semantic-release-action@v4

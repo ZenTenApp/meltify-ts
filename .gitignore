@@ -5,3 +5,4 @@ dist/
 coverage/
 examples/browser-demo/app.js
 examples/browser-demo/app.js.map
+meltify-ts-*.tgz

@@ -226,22 +226,36 @@ the core reaches for Node.
 
 `master` releases itself. `.github/workflows/release.yml` analyses Conventional
 Commit types (`feat` → minor, `fix` → patch, breaking → major) and does nothing
-at all for a `docs`/`chore`-only push. When a release is due it tags `vX.Y.Z` and
-publishes the GitHub Release with generated notes. `CHANGELOG.md` and the version
-in `package.json` are written by semantic-release, so do not edit either by hand.
+at all for a `docs`/`chore`-only push. When a release is due it packs the
+package, tags `vX.Y.Z`, and publishes the GitHub Release with generated notes
+and the tarball attached. `CHANGELOG.md` and the version in `package.json` are
+written by semantic-release, so do not edit either by hand.
 
-### Installing from a release tag
+### Installing a release
 
-The package is not published to a registry. Other projects pin a release tag:
+The package is not published to a registry. Each release attaches the packed
+tarball, which is the form to prefer — no git, and no build at install time:
 
 ```sh
-npm install "git+ssh://git@github.com/ZenTenApp/meltify-ts.git#vX.Y.Z"
+npm install "https://github.com/ZenTenApp/meltify-ts/releases/download/vX.Y.Z/meltify-ts-X.Y.Z.tgz"
+```
+
+Release asset URLs are stable for a tag on a public repository, so this pins an
+exact version. To change it, edit the URL.
+
+The alternative is the tag, which needs `git` and a build:
+
+```sh
+npm install "git+https://github.com/ZenTenApp/meltify-ts.git#vX.Y.Z"
 ```
 
 Tags hold no built `dist/`, so npm runs the `prepare` script (`npm run build`)
-after fetching the tag. The `files` list in `package.json` is what ships:
-`dist/` (minus the `check:core` bundle) and `NOTICE`. Without it npm would apply
-`.gitignore` and leave `dist/` out.
+after fetching the tag. That needs `typescript` and `esbuild`, and a package
+manager that allows install scripts (pnpm >= 10 blocks them by default). The
+`files` list in `package.json` is what ships: `dist/` (minus the `check:core`
+bundle) and `NOTICE`. Without it npm would apply `.gitignore` and leave `dist/`
+out. The release tarball is the same set, packed at publish time by
+`npm pack` in `.github/workflows/release.yml`.
 
 ## Notes and intentional deviations
 
