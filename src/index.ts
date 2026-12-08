@@ -30,6 +30,7 @@ export {
   type MarshalledOpenSSHKey,
 } from './core/ssh/marshal.js';
 export { buildIdentityReport, type IdentityReport, type BuildIdentityReportInput } from './core/report.js';
+export { buildJointReport, type BuildJointReportInput } from './core/joint.js';
 export {
   deriveSubaccountSeed,
   buildSubaccountReport,

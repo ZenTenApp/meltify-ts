@@ -12,7 +12,7 @@ site/
     app-types.ts        shell context for the fixed section views
     lib/                dom, clipboard, download, hex, store (tab tree), tabstrip,
                         worker client, value blocks
-    views/              keyform, keyspace, leaf, report, chains, compat, profile,
+    views/              keyform, keyspace, leaf, report, chains, joint, compat, profile,
                         settings, info, phrases, keys, selfcheck
     worker/entry.ts     derive worker (bcrypt/AES + all derivations)
     styles/main.css
@@ -46,7 +46,7 @@ Four browser-style tab rows, and the chrome docked at the bottom:
 | 1 | SSH key tabs | **+ Add sshkey**, always labelled | draft tab body: file drop or paste, then a passphrase that stays disabled until the armored key validates as a protected Ed25519 key; **+ Add sshkey** unlocks in the worker |
 | 2 | Sub-keys (wallets, subaccounts) | **+ Add subkey**, always labelled | draft tab body: **private name** (the subaccount string, hashed verbatim) |
 | 3 | Sub-wallets (BIP39 passphrases) | **+ Add bip39pp**, always labelled | draft tab body: **BIP39 passphrase** (the 25th word, masked, optional) |
-| 4 | Identity output | none (segmented control) | the selected output for the deepest node: **meltify-info**, **meltify-monero**, **meltify-beldex**, **Chains**, **Report**, **Profile**, **Settings**, **Info** |
+| 4 | Identity output | none (segmented control) | the selected output for the deepest node: **meltify-info**, **meltify-monero**, **meltify-beldex**, **Chains**, **Joint**, **Report**, **Profile**, **Settings**, **Info** |
 
 The add-key form also has a template selector. **Normal** creates no sub-key or
 sub-wallet. **testnet** creates nine ready sub-keys with private names
@@ -85,11 +85,16 @@ returns its wallet and card rows to their default tabs; selecting a wallet
 returns its card row to the default tab.
 
 The identity-output row has: **meltify-info**, **meltify-monero**,
-**meltify-beldex**, **Chains**, **Report**, **Profile**, **Settings**, and
+**meltify-beldex**, **Chains**, **Joint**, **Report**, **Profile**, **Settings**, and
 **Info**. `meltify-info` opens by default. On a selected card, **meltify-info**
 prints the 25th word (BIP39 passphrase) as its own block, and a sub-wallet hides
 the key material every passphrase shares (SSH public/private key, Ed25519 seed,
 24-word MELT phrase, SSH fingerprint); a checkbox restores the full output.
+**Joint** takes the other party's `npub`, derives the secp256k1 ECDH
+x-coordinate with the current leaf's Nostr secret, and renders the full
+`meltify-info` report for that shared seed below the input. The entered npub is
+the only persisted value: it is kept in `localStorage` under the current leaf's
+own npub and cleared when that key, wallet or card is removed.
 **meltify-monero** reproduces the sibling binary; **meltify-beldex** mirrors its
 legacy section with Beldex labels and the BCHat chat id, with provisional
 spacing until a Go fixture is captured.

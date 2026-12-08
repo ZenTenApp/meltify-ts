@@ -3,11 +3,12 @@
  * wallet holds card tabs (BIP39 passphrases). The *leaf* of the active path —
  * the deepest selected node — is the identity the report shows.
  *
- * Everything is in memory only and is never persisted. `resetAll()` returns the
+ * The tab tree is in memory only and is never persisted. `resetAll()` returns the
  * app to the same state as a fresh load: one empty key draft, selected.
  */
 
 import type { IdentityReport } from 'meltify-ts';
+import { clearAllJointNpubs, clearJointNpub } from './joint-storage.ts';
 
 /** A derived identity. Unchanged shape from the single-identity version. */
 export interface Identity {
@@ -200,6 +201,24 @@ function update(mutate: (draft: AppState) => void): void {
 
 function findKey(id: string): KeyTab | undefined {
   return state.keys.find((key) => key.id === id);
+}
+
+/** Clears the Joint npub stored for a card. */
+function clearCardJoint(card: CardTab): void {
+  clearJointNpub(card.identity?.report.npub);
+}
+
+/** Clears the Joint npub stored for a wallet and every card below it. */
+function clearWalletJoint(wallet: WalletTab): void {
+  clearJointNpub(wallet.identity?.report.npub);
+  for (const card of wallet.cards) clearCardJoint(card);
+}
+
+/** Clears the Joint npub stored for a key and every node below it. */
+function clearKeyJoint(key: KeyTab): void {
+  clearJointNpub(key.identity?.report.npub);
+  for (const card of key.cards) clearCardJoint(card);
+  for (const wallet of key.wallets) clearWalletJoint(wallet);
 }
 
 /** Every node that carries derivation state, so status helpers stay in one place. */
@@ -519,6 +538,8 @@ export function setNodeProfile(id: string, profile: Profile | null): void {
 
 /** Removes a key tab. The last key is replaced by a fresh draft, as in a browser. */
 export function removeKey(id: string): void {
+  const target = findKey(id);
+  if (target !== undefined) clearKeyJoint(target);
   update((draft) => {
     const index = draft.keys.findIndex((key) => key.id === id);
     if (index === -1) return;
@@ -601,6 +622,8 @@ export function commitWallet(keyId: string, walletId: string, secret: string): s
 }
 
 export function removeWallet(keyId: string, walletId: string): void {
+  const target = findKey(keyId)?.wallets.find((wallet) => wallet.id === walletId);
+  if (target !== undefined) clearWalletJoint(target);
   update((draft) => {
     const key = draft.keys.find((entry) => entry.id === keyId);
     if (key === undefined) return;
@@ -701,6 +724,10 @@ export function commitCard(
 }
 
 export function removeCard(keyId: string, walletId: string | null, cardId: string): void {
+  const key = findKey(keyId);
+  const host = walletId === null ? key : key?.wallets.find((wallet) => wallet.id === walletId);
+  const target = host?.cards.find((card) => card.id === cardId);
+  if (target !== undefined) clearCardJoint(target);
   update((draft) => {
     const key = draft.keys.find((entry) => entry.id === keyId);
     if (key === undefined) return;
@@ -743,6 +770,7 @@ export function setError(id: string, message: string | null): void {
 }
 
 export function resetAll(): void {
+  clearAllJointNpubs();
   state = initialState();
   emit();
 }

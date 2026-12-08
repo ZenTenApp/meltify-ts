@@ -21,6 +21,7 @@ export type WorkerRequest =
       subaccount?: string;
     }
   | { id: number; op: 'marshal'; seedHex: string; passphrase: string; rounds: MarshalRounds }
+  | { id: number; op: 'joint'; privKeyHex: string; npub: string }
   | { id: number; op: 'selfcheck' };
 
 export type WorkerRequestPayload =
@@ -45,6 +46,7 @@ export type WorkerResult =
       elapsedMs: number;
     }
   | { op: 'marshal'; pem: string; keyBodyB64: string; elapsedMs: number }
+  | { op: 'joint'; report: IdentityReport; elapsedMs: number }
   | { op: 'selfcheck'; rows: CheckRow[]; elapsedMs: number };
 
 export interface SerializedError {
