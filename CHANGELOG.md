@@ -1,3 +1,11 @@
+# [1.12.0](https://github.com/ZenTenApp/meltify-ts/compare/v1.11.1...v1.12.0) (2026-12-08)
+
+
+### Features
+
+* add joint derivation ([7de299d](https://github.com/ZenTenApp/meltify-ts/commit/7de299d5380775ec4bf29db35ce6ea677932c167))
+* scroll to leaf ([457a4f2](https://github.com/ZenTenApp/meltify-ts/commit/457a4f25b62cdd900f8530da72dcb6ff6958b583))
+
 ## [1.11.1](https://github.com/ZenTenApp/meltify-ts/compare/v1.11.0...v1.11.1) (2026-12-04)
 
 
