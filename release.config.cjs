@@ -2,10 +2,7 @@
  * semantic-release configuration for meltify-ts.
  *
  * Conventional Commits decide the version: `feat` → minor, `fix` → patch, a
- * breaking change → major, anything else → no release at all. The static site
- * under site/dist/ is deployed by .github/workflows/release.yml *before* the
- * release is published, so a tag never points at something that failed to land
- * on the server.
+ * breaking change → major, anything else → no release at all.
  *
  * `changelog` and `git` are the only plugins that are not bundled with
  * semantic-release itself, so those two are the ones release.yml has to list in
@@ -25,9 +22,11 @@ module.exports = {
     [
       '@semantic-release/github',
       {
-        // Matches the tarball staged in release.yml, so the exact tree that was
-        // deployed is attached to the Release.
-        assets: [{ path: 'meltify-v*.tar.gz', label: 'meltify static bundle' }],
+        // Staged by the "Pack the installable tarball" step in release.yml. This
+        // is the artifact consumers pin by release-asset URL, so an install
+        // needs no git clone and no install-time build. The glob matches whatever
+        // version the dry run computed; the step fails if the name is wrong.
+        assets: [{ path: 'meltify-ts-*.tgz', label: 'meltify-ts npm tarball' }],
       },
     ],
     [
