@@ -12,6 +12,7 @@ export type MeltifyErrorCode =
   | 'unsupported-kdf-rounds'
   | 'key-parse'
   | 'invalid-mnemonic'
+  | 'totp-input'
   | 'derivation';
 
 export class MeltifyError extends Error {
@@ -76,5 +77,12 @@ export class KeyParseError extends MeltifyError {
   constructor(message: string, options?: { cause?: unknown }) {
     super('key-parse', message, options);
     this.name = 'KeyParseError';
+  }
+}
+
+export class TotpInputError extends MeltifyError {
+  constructor(message: string, options?: { cause?: unknown }) {
+    super('totp-input', message, options);
+    this.name = 'TotpInputError';
   }
 }
