@@ -9,8 +9,9 @@ fingerprint/public key, 30 chain addresses, and the Beldex BChat chat ID.
 
 This package is the **isomorphic core plus its test suite**, with a small browser demo
 harness under `examples/browser-demo/`.
-There is no CLI yet (a deliberate later milestone). The core has no Node built-ins: it
-runs in Node or a browser bundle.
+The core has no Node built-ins: it runs in Node or a browser bundle. There is no general
+CLI yet (a deliberate later milestone); `meltify-totp` is the first command wrapper and
+lives outside the core in `src/cli/`.
 
 > **Secret material.** The report contains the raw private seed. Treat its output as a
 > secret; do not log it or send it anywhere.
@@ -28,6 +29,7 @@ runs in Node or a browser bundle.
 | M6 | `--subaccount` wired end-to-end | done (core + site) |
 | M7 | Differential CI against the Go binary | not started |
 | M8 | Monero subaddresses + Unstoppable/Cake section (`meltify-monero` parity) | done (core + site) |
+| M9 | Deterministic TOTP secrets and `otpauth://` URIs (`meltify-totp`) | done (core + CLI) |
 
 ## Usage
 
@@ -142,6 +144,61 @@ what Unstoppable shows for the MELT phrase — not the CryptoNote legacy seed pr
 The report also carries the Beldex primary address and its subaddresses, the way
 `meltify-beldex` prints them; `renderMoneroText` prints Monero only, matching `meltify-monero`.
 
+### TOTP (`meltify-totp`)
+
+`buildTotpReport` derives a 20-byte TOTP secret from the report seed and a URL or label,
+prints it as unpadded RFC 4648 Base32, and builds the `otpauth://` URI:
+
+```ts
+import { buildTotpReport, renderTotpText, totpCode } from 'meltify-ts';
+
+const totp = buildTotpReport({
+  seed: parsed.seed,
+  url: 'https://github.com/login',
+  issuer: 'GitHub',
+  account: 'alice',
+});
+console.log(renderTotpText(totp, { color: false }));
+
+totpCode(totp.secret, Date.now(), totp); // standard RFC 6238 code
+```
+
+The URL is reduced to its origin: scheme, host, and non-default port. Path, query,
+fragment, and a trailing slash are dropped, and embedded credentials are rejected, so
+`https://GitHub.com/login?x=1` and `https://github.com` are the same target. A plain
+label is trimmed and NFKC-normalized.
+The secret is keyed to the canonical source, the issuer, and the account; `digits`,
+`period`, and `algorithm` change only the URI and the code.
+
+Derivation, frozen at version 1:
+
+```text
+secret = HKDF-SHA256(
+  ikm  = seed,
+  salt = utf8("meltify-totp/v1"),
+  info = utf8("meltify-totp/v1\0" + source + "\0" + issuer + "\0" + account),
+  L    = 20,
+)
+```
+
+`canonicalizeTotpTarget` returns the exact `source`/`issuer`/`account` triple, so a UI can
+show what was used before a secret is stored. A TOTP secret is a bearer secret: anyone
+who holds it can generate codes. Deriving it from the identity seed therefore makes that
+seed the single secret behind every derived TOTP account. Do not log the secret or the
+`otpauth` URI.
+
+`meltify-totp` is the first command wrapper:
+
+```sh
+MELTIFY_PASSPHRASE=... npx meltify-totp https://github.com/login \
+  --key ~/.ssh/id_ed25519 --issuer GitHub --account alice
+```
+
+It reads the same password-protected OpenSSH Ed25519 key as the library and takes
+`--subaccount`, `--issuer`, `--account`, `--algorithm`, `--digits`, `--period`, `--at`,
+`--json`, `--color`, and `--passphrase`. Without `--passphrase` it uses
+`MELTIFY_PASSPHRASE`, then prompts (hidden on a TTY, one line otherwise).
+
 ### Error behavior
 
 | Condition | Error | Code |
@@ -150,6 +207,7 @@ The report also carries the Beldex primary address and its subaddresses, the way
 | Empty passphrase | `PassphraseRequiredError` | `passphrase-required` |
 | RSA / non-Ed25519 | `UnsupportedKeyTypeError` | `unsupported-key-type` |
 | Wrong passphrase / malformed key | `KeyParseError` | `key-parse` |
+| Bad TOTP URL, label, or parameters | `TotpInputError` | `totp-input` |
 
 Unprotected keys are rejected on purpose, matching meltify's policy.
 
@@ -189,8 +247,11 @@ src/core/                 isomorphic (no Node built-ins)
   derive/                       BIP39, SLIP-0010, NIP-06, chains, TON, CryptoNote, Cake
   report.ts                     structured IdentityReport
   monero-report.ts              structured MoneroReport (meltify-monero)
+  totp.ts                       deterministic TOTP secret + otpauth URI
 src/render/text.ts        terminal renderer (plain + ANSI)
 src/render/monero-text.ts meltify-monero renderer (divider, subaddress blocks)
+src/render/totp-text.ts   meltify-totp renderer
+src/cli/totp.ts           meltify-totp command wrapper (the only Node-only code)
 test/                     vitest suites, golden vectors, ssh-keygen fixtures
 examples/browser-demo/    click-through demo page (esbuild bundle + node:http server)
 ```

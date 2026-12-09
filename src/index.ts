@@ -12,6 +12,7 @@ export {
   UnsupportedKeyTypeError,
   UnsupportedKdfRoundsError,
   KeyParseError,
+  TotpInputError,
 } from './core/errors.js';
 export {
   parseEncryptedOpenSSHKey,
@@ -47,6 +48,27 @@ export {
 export { renderText, type RenderTextOptions } from './render/text.js';
 export { renderMoneroText, type RenderMoneroTextOptions } from './render/monero-text.js';
 export { renderBeldexText, type RenderBeldexTextOptions } from './render/beldex-text.js';
+export { renderTotpText, type RenderTotpTextOptions } from './render/totp-text.js';
+export {
+  canonicalizeTotpTarget,
+  deriveTotpSecret,
+  buildTotpUri,
+  buildTotpReport,
+  totpCode,
+  totpDerivationInfo,
+  totpBase32,
+  totpSecretsEqual,
+  TOTP_SECRET_BYTES,
+  TOTP_DERIVATION_SALT,
+  DEFAULT_TOTP_ALGORITHM,
+  DEFAULT_TOTP_DIGITS,
+  DEFAULT_TOTP_PERIOD,
+  type TotpAlgorithm,
+  type TotpTarget,
+  type TotpOptions,
+  type CanonicalTotpTarget,
+  type TotpReport,
+} from './core/totp.js';
 
 export { mnemonic24FromSeed, seedFromMnemonic } from './core/derive/bip39.js';
 export { nostrKeysFromMnemonic, type NostrKeys } from './core/derive/nostr.js';

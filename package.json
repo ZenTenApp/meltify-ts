@@ -3,6 +3,9 @@
   "version": "1.13.0",
   "private": true,
   "type": "module",
+  "bin": {
+    "meltify-totp": "./dist/cli/totp.js"
+  },
   "description": "TypeScript port of meltify (meltify-info parity): derive an identity report from an Ed25519 OpenSSH key.",
   "engines": {
     "node": ">=20"
@@ -17,7 +20,8 @@
     "verify": "npm run typecheck && npm run demo:typecheck && npm run test && npm run check:core && npm run build",
     "demo": "node examples/browser-demo/dev.mjs",
     "demo:build": "esbuild examples/browser-demo/app.ts --bundle --platform=browser --format=esm --outfile=examples/browser-demo/app.js --sourcemap --log-level=warning",
-    "demo:typecheck": "tsc -p examples/browser-demo/tsconfig.json"
+    "demo:typecheck": "tsc -p examples/browser-demo/tsconfig.json",
+    "totp": "npm run build --silent && node dist/cli/totp.js"
   },
   "dependencies": {
     "@hashatar/core": "^1.6.0",
