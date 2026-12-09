@@ -1,3 +1,10 @@
+# [1.14.0](https://github.com/ZenTenApp/meltify-ts/compare/v1.13.0...v1.14.0) (2026-12-09)
+
+
+### Features
+
+* add totp derivation ([74a14b2](https://github.com/ZenTenApp/meltify-ts/commit/74a14b2741b4a46bf49e4f2e25eed9f7cf31bb1d))
+
 # [1.13.0](https://github.com/ZenTenApp/meltify-ts/compare/v1.12.0...v1.13.0) (2026-12-08)
 
 
