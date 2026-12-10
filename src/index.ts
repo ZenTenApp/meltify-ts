@@ -26,10 +26,27 @@ export {
 } from './core/ssh/parse.js';
 export {
   marshalOpenSSHEd25519Key,
+  marshalOpenSSHMldsa44Ed25519Key,
   MeltifyRandomnessError,
   type MarshalOptions,
+  type MarshalMldsa44Ed25519Options,
   type MarshalledOpenSSHKey,
+  type MarshalledMldsa44Ed25519Key,
 } from './core/ssh/marshal.js';
+export {
+  MLDSA44_ED25519_ALG,
+  MLDSA44_ED25519_DERIVATION_INFO,
+  MLDSA44_ED25519_PRIVATE_KEY_BYTES,
+  MLDSA44_ED25519_PUBLIC_KEY_BYTES,
+  MLDSA44_PUBLIC_KEY_BYTES,
+  MLDSA44_SEED_BYTES,
+  ED25519_PUBLIC_KEY_BYTES,
+  ED25519_SEED_BYTES,
+  deriveMldsa44Ed25519Seed,
+  buildMldsa44Ed25519Key,
+  type BuildMldsa44Ed25519KeyOptions,
+  type Mldsa44Ed25519Key,
+} from './core/ssh/mldsa44-ed25519.js';
 export { buildIdentityReport, type IdentityReport, type BuildIdentityReportInput } from './core/report.js';
 export { buildJointReport, type BuildJointReportInput } from './core/joint.js';
 export {

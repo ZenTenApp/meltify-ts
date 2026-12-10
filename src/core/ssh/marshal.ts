@@ -14,6 +14,10 @@ import { base64 } from '@scure/base';
 import { concatBytes } from '../bytes.js';
 import { bcryptPbkdf } from '../crypto/bcrypt-pbkdf.js';
 import { KeyParseError } from '../errors.js';
+import {
+  buildMldsa44Ed25519Key,
+  type Mldsa44Ed25519Key,
+} from './mldsa44-ed25519.js';
 import { sshEd25519PublicKeyBlob, sshString, sshStringUtf8, uint32BE } from './wire.js';
 
 const AUTH_MAGIC = 'openssh-key-v1\0';
@@ -70,17 +74,35 @@ export interface MarshalledOpenSSHKey {
   keyBodyB64: string;
 }
 
-/**
- * Marshals a 32-byte Ed25519 seed as a password-protected OpenSSH private key.
- */
-export function marshalOpenSSHEd25519Key(
-  seed: Uint8Array,
-  passphrase: string,
-  options: MarshalOptions = {},
-): MarshalledOpenSSHKey {
-  if (seed.length !== 32) {
-    throw new KeyParseError(`expected a 32-byte Ed25519 seed, got ${seed.length}`);
-  }
+/** Result of marshalling a composite `ssh-mldsa44-ed25519` key. */
+export interface MarshalledMldsa44Ed25519Key extends MarshalledOpenSSHKey {
+  /** The composite key material the PEM was built from. */
+  key: Mldsa44Ed25519Key;
+}
+
+/** Options for marshalling a composite `ssh-mldsa44-ed25519` key. */
+export interface MarshalMldsa44Ed25519Options extends MarshalOptions {
+  /** Use this 32-byte ML-DSA-44 seed instead of deriving one. */
+  mldsaSeed?: Uint8Array;
+}
+
+interface MarshalKeyMaterial {
+  keyType: string;
+  publicKey: Uint8Array;
+  privateKey: Uint8Array;
+  publicKeyBlob: Uint8Array;
+  passphrase: string;
+  options: MarshalOptions;
+}
+
+function marshalOpenSSHPrivateKey({
+  keyType,
+  publicKey,
+  privateKey,
+  publicKeyBlob,
+  passphrase,
+  options,
+}: MarshalKeyMaterial): MarshalledOpenSSHKey {
   if (passphrase.length === 0) {
     throw new KeyParseError('passphrase is required to marshal an encrypted key');
   }
@@ -95,13 +117,10 @@ export function marshalOpenSSHEd25519Key(
   if (check.length !== 4) throw new KeyParseError('checkBytes must be 4 bytes');
   if (salt.length !== SALT_SIZE) throw new KeyParseError(`salt must be ${SALT_SIZE} bytes`);
 
-  const publicKey = ed25519.getPublicKey(seed);
-  const privateKey = concatBytes(seed, publicKey);
-
   const privateBlock = concatBytes(
     uint32BE(((check[0]! << 24) | (check[1]! << 16) | (check[2]! << 8) | check[3]!) >>> 0),
     uint32BE(((check[0]! << 24) | (check[1]! << 16) | (check[2]! << 8) | check[3]!) >>> 0),
-    sshStringUtf8('ssh-ed25519'),
+    sshStringUtf8(keyType),
     sshString(publicKey),
     sshString(privateKey),
     sshStringUtf8(comment),
@@ -119,7 +138,6 @@ export function marshalOpenSSHEd25519Key(
   );
 
   const kdfOptions = concatBytes(sshString(salt), uint32BE(rounds));
-  const publicKeyBlob = sshEd25519PublicKeyBlob(publicKey);
 
   const der = concatBytes(
     utf8ToBytes(AUTH_MAGIC),
@@ -135,4 +153,53 @@ export function marshalOpenSSHEd25519Key(
   const wrapped = b64.match(/.{1,70}/g)?.join('\n') ?? b64;
   const pem = `-----BEGIN OPENSSH PRIVATE KEY-----\n${wrapped}\n-----END OPENSSH PRIVATE KEY-----\n`;
   return { pem, der, keyBodyB64: b64 };
+}
+
+/**
+ * Marshals a 32-byte Ed25519 seed as a password-protected OpenSSH private key.
+ */
+export function marshalOpenSSHEd25519Key(
+  seed: Uint8Array,
+  passphrase: string,
+  options: MarshalOptions = {},
+): MarshalledOpenSSHKey {
+  if (seed.length !== 32) {
+    throw new KeyParseError(`expected a 32-byte Ed25519 seed, got ${seed.length}`);
+  }
+  const publicKey = ed25519.getPublicKey(seed);
+  return marshalOpenSSHPrivateKey({
+    keyType: 'ssh-ed25519',
+    publicKey,
+    privateKey: concatBytes(seed, publicKey),
+    publicKeyBlob: sshEd25519PublicKeyBlob(publicKey),
+    passphrase,
+    options,
+  });
+}
+
+/**
+ * Marshals an Ed25519 seed as a password-protected composite
+ * `ssh-mldsa44-ed25519` private key.
+ *
+ * The ML-DSA-44 seed is derived deterministically from the Ed25519 seed unless
+ * `options.mldsaSeed` is supplied.
+ */
+export function marshalOpenSSHMldsa44Ed25519Key(
+  ed25519Seed: Uint8Array,
+  passphrase: string,
+  options: MarshalMldsa44Ed25519Options = {},
+): MarshalledMldsa44Ed25519Key {
+  const key = buildMldsa44Ed25519Key(ed25519Seed, {
+    ...(options.mldsaSeed ? { mldsaSeed: options.mldsaSeed } : {}),
+    ...(options.comment !== undefined ? { comment: options.comment } : {}),
+  });
+  const marshalled = marshalOpenSSHPrivateKey({
+    keyType: 'ssh-mldsa44-ed25519',
+    publicKey: key.publicKey,
+    privateKey: key.privateKey,
+    publicKeyBlob: key.publicKeyBlob,
+    passphrase,
+    options,
+  });
+  return { ...marshalled, key };
 }

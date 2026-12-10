@@ -10,8 +10,8 @@ fingerprint/public key, 30 chain addresses, and the Beldex BChat chat ID.
 This package is the **isomorphic core plus its test suite**, with a small browser demo
 harness under `examples/browser-demo/`.
 The core has no Node built-ins: it runs in Node or a browser bundle. There is no general
-CLI yet (a deliberate later milestone); `meltify-totp` is the first command wrapper and
-lives outside the core in `src/cli/`.
+CLI yet (a deliberate later milestone); `meltify-totp` and `meltify-pq` are command
+wrappers and live outside the core in `src/cli/`.
 
 > **Secret material.** The report contains the raw private seed. Treat its output as a
 > secret; do not log it or send it anywhere.
@@ -30,6 +30,7 @@ lives outside the core in `src/cli/`.
 | M7 | Differential CI against the Go binary | not started |
 | M8 | Monero subaddresses + Unstoppable/Cake section (`meltify-monero` parity) | done (core + site) |
 | M9 | Deterministic TOTP secrets and `otpauth://` URIs (`meltify-totp`) | done (core + CLI) |
+| M10 | Composite `ssh-mldsa44-ed25519` keys (`meltify-pq`) | done (core + CLI) |
 
 ## Usage
 
@@ -187,7 +188,7 @@ who holds it can generate codes. Deriving it from the identity seed therefore ma
 seed the single secret behind every derived TOTP account. Do not log the secret or the
 `otpauth` URI.
 
-`meltify-totp` is the first command wrapper:
+`meltify-totp` is a command wrapper:
 
 ```sh
 MELTIFY_PASSPHRASE=... npx meltify-totp https://github.com/login \
@@ -198,6 +199,67 @@ It reads the same password-protected OpenSSH Ed25519 key as the library and take
 `--subaccount`, `--issuer`, `--account`, `--algorithm`, `--digits`, `--period`, `--at`,
 `--json`, `--color`, and `--passphrase`. Without `--passphrase` it uses
 `MELTIFY_PASSPHRASE`, then prompts (hidden on a TTY, one line otherwise).
+
+### Composite post-quantum key (`meltify-pq`)
+
+`buildMldsa44Ed25519Key` turns a 32-byte Ed25519 seed into an OpenSSH
+`ssh-mldsa44-ed25519` key. The composite layout follows OpenSSH's
+`ssh-mldsa-eddsa.c`:
+
+```text
+composite private key = mldsa_seed (32) || ed25519_seed (32)          = 64 bytes
+composite public key  = mldsa_pk (1312) || ed25519_pk (32)            = 1344 bytes
+```
+
+ML-DSA-44 has no algebraic relation to Ed25519. The function therefore derives the
+ML-DSA seed with HKDF-SHA256 and a fixed label, so the original 32-byte seed still
+recreates the whole key:
+
+```text
+mldsa_seed = HKDF-SHA256(
+  ikm  = ed25519_seed,
+  info = utf8("meltify/mldsa44-ed25519/v1"),
+  L    = 32,
+)
+```
+
+```ts
+import { buildMldsa44Ed25519Key, marshalOpenSSHMldsa44Ed25519Key } from 'meltify-ts';
+
+const key = buildMldsa44Ed25519Key(parsed.seed, { comment: 'pq key' });
+key.publicKeyLine;      // ssh-mldsa44-ed25519 AAAA... pq key
+key.publicKey.length;   // 1344
+
+// Or produce a password-protected private key directly.
+const pem = marshalOpenSSHMldsa44Ed25519Key(parsed.seed, passphrase, {
+  comment: 'pq key',
+}).pem;
+```
+
+`deriveMldsa44Ed25519Seed` exposes the HKDF step. `buildMldsa44Ed25519Key` and
+`marshalOpenSSHMldsa44Ed25519Key` also accept an explicit 32-byte `mldsaSeed` for
+interoperability tests.
+
+The command converts an existing password-protected Ed25519 key:
+
+```sh
+MELTIFY_PASSPHRASE=... npx meltify-pq --key ~/.ssh/id_ed25519
+```
+
+It writes `<key>-mldsa44-ed25519` (mode 0600) and `<key>-mldsa44-ed25519.pub`, reuses the
+source passphrase unless `--new-passphrase` is given, and takes `--out`, `--comment`,
+`--force`, and `--json`. The private key is never printed.
+
+**Key reuse.** The new key keeps the Ed25519 half of the source key. The composite
+signature draft says implementations MUST NOT reuse component key material between
+composite and non-composite keys. If the source Ed25519 key stays in use, that guidance
+no longer holds for this pair. This tool is a deterministic migration, not a replacement
+for generating a fresh key pair.
+
+**Signing.** A valid key file is not enough to sign. OpenSSH signs
+`"CompositeAlgorithmSignatures2025" || "COMPSIG-MLDSA44-Ed25519-SHA512" || len(ctx) ||
+ctx || SHA512(M)` with both algorithms and concatenates the results. This package builds
+and marshals keys only.
 
 ### Error behavior
 
@@ -243,6 +305,7 @@ Independent checks beyond the upstream goldens:
 ```
 src/core/                 isomorphic (no Node built-ins)
   ssh/{parse,marshal,wire}.ts   openssh-key-v1 container, bcrypt_pbkdf, AES-256-CTR
+  ssh/mldsa44-ed25519.ts         composite ssh-mldsa44-ed25519 key construction
   crypto/{bcrypt-pbkdf,crc}.ts  vendored/adapted primitives
   derive/                       BIP39, SLIP-0010, NIP-06, chains, TON, CryptoNote, Cake
   report.ts                     structured IdentityReport
@@ -251,13 +314,15 @@ src/core/                 isomorphic (no Node built-ins)
 src/render/text.ts        terminal renderer (plain + ANSI)
 src/render/monero-text.ts meltify-monero renderer (divider, subaddress blocks)
 src/render/totp-text.ts   meltify-totp renderer
-src/cli/totp.ts           meltify-totp command wrapper (the only Node-only code)
+src/cli/totp.ts           meltify-totp command wrapper
+src/cli/pq.ts             meltify-pq command wrapper
+src/cli/passphrase.ts     shared passphrase prompt for the CLI wrappers
 test/                     vitest suites, golden vectors, ssh-keygen fixtures
 examples/browser-demo/    click-through demo page (esbuild bundle + node:http server)
 ```
 
 Only audited, zero-dependency primitives are used: `@noble/hashes`, `@noble/curves`,
-`@scure/bip39`, `@scure/bip32`, `@scure/base`, `@noble/ciphers`.
+`@noble/post-quantum`, `@scure/bip39`, `@scure/bip32`, `@scure/base`, `@noble/ciphers`.
 
 ## Commands
 
