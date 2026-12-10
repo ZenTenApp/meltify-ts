@@ -13,7 +13,6 @@
 
 import { readFile } from 'node:fs/promises';
 import process from 'node:process';
-import { createInterface } from 'node:readline/promises';
 import { parseArgs } from 'node:util';
 
 import { MeltifyError } from '../core/errors.js';
@@ -21,6 +20,7 @@ import { parseEncryptedOpenSSHKey } from '../core/ssh/parse.js';
 import { deriveSubaccountSeed } from '../core/subaccount.js';
 import { buildTotpReport, totpCode, type TotpAlgorithm } from '../core/totp.js';
 import { renderTotpText } from '../render/totp-text.js';
+import { resolvePassphrase } from './passphrase.js';
 
 const HELP = `meltify-totp — derive a deterministic TOTP secret and otpauth URI
 
@@ -52,63 +52,6 @@ function fail(message: string): never {
   process.exit(1);
 }
 
-function parseInteger(value: string | undefined, name: string): number | undefined {
-  if (value === undefined) return undefined;
-  if (!/^\d+$/.test(value)) fail(`${name} must be a non-negative integer`);
-  return Number.parseInt(value, 10);
-}
-
-async function readLineFromStdin(): Promise<string> {
-  const readline = createInterface({ input: process.stdin, crlfDelay: Infinity });
-  for await (const line of readline) {
-    readline.close();
-    return line;
-  }
-  return '';
-}
-
-function readHiddenFromTty(prompt: string): Promise<string> {
-  return new Promise((resolve) => {
-    const stdin = process.stdin;
-    const stderr = process.stderr;
-    let value = '';
-    stderr.write(prompt);
-    stdin.setRawMode(true);
-    stdin.resume();
-    stdin.setEncoding('utf8');
-
-    const finish = (result: string): void => {
-      stdin.setRawMode(false);
-      stdin.pause();
-      stdin.off('data', onData);
-      stderr.write('\n');
-      resolve(result);
-    };
-
-    const onData = (chunk: string): void => {
-      for (const character of chunk) {
-        if (character === '\r' || character === '\n') {
-          finish(value);
-          return;
-        }
-        if (character === '\u0003') {
-          stdin.setRawMode(false);
-          stdin.pause();
-          stderr.write('\n');
-          process.exit(130);
-        }
-        if (character === '\u007f' || character === '\b') {
-          value = value.slice(0, -1);
-          continue;
-        }
-        value += character;
-      }
-    };
-
-    stdin.on('data', onData);
-  });
-}
-
 interface CliValues {
   key?: string;
   subaccount?: string;
@@ -122,6 +65,12 @@ interface CliValues {
   json: boolean;
   color: boolean;
   help: boolean;
+}
+
+function parseInteger(value: string | undefined, name: string): number | undefined {
+  if (value === undefined) return undefined;
+  if (!/^\d+$/.test(value)) fail(`${name} must be a non-negative integer`);
+  return Number.parseInt(value, 10);
 }
 
 function parseCli(argv: string[]): { values: CliValues; positionals: string[] } {
@@ -170,12 +119,7 @@ async function main(): Promise<void> {
   }
 
   const pem = await readFile(keyPath, 'utf8');
-  const passphrase =
-    values.passphrase ??
-    process.env.MELTIFY_PASSPHRASE ??
-    (process.stdin.isTTY
-      ? await readHiddenFromTty('Passphrase: ')
-      : await readLineFromStdin());
+  const passphrase = await resolvePassphrase(values.passphrase);
   if (passphrase === '') fail('passphrase is required');
 
   const key = parseEncryptedOpenSSHKey(pem, passphrase);
