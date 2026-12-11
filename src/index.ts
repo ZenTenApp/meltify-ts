@@ -52,7 +52,6 @@ export { buildJointReport, type BuildJointReportInput } from './core/joint.js';
 export {
   deriveSubaccountSeed,
   buildSubaccountReport,
-  SUBACCOUNT_KDF_ROUNDS,
   type SubaccountReport,
   type BuildSubaccountReportInput,
 } from './core/subaccount.js';

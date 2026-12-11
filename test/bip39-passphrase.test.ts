@@ -130,7 +130,7 @@ describe('BIP39 passphrase', () => {
     });
     const parsed = parseEncryptedOpenSSHKey(key.pem, 'test-passphrase');
     const withoutPass = buildSubaccountReport({
-      seed: parsed.seed,
+      source: parsed,
       label: 'alice',
       passphrase: 'test-passphrase',
       marshal: {
@@ -139,7 +139,7 @@ describe('BIP39 passphrase', () => {
       },
     });
     const withPass = buildSubaccountReport({
-      seed: parsed.seed,
+      source: parsed,
       label: 'alice',
       passphrase: 'test-passphrase',
       bip39Passphrase: PASSPHRASE,

@@ -74,7 +74,7 @@ For a subaccount (`meltify-info --subaccount <label>`), use `buildSubaccountRepo
 ```ts
 import { buildSubaccountReport } from 'meltify-ts';
 
-const sub = buildSubaccountReport({ seed: parsed.seed, label: 'work', passphrase });
+const sub = buildSubaccountReport({ source: parsed, label: 'work', passphrase });
 console.log(renderText(sub.report, { color: false })); // sub.report, sub.seed, sub.pem
 ```
 
@@ -104,7 +104,7 @@ unchanged.
 
 ```ts
 buildIdentityReport({ seed: parsed.seed, keyBodyB64: parsed.keyBodyB64, bip39Passphrase });
-buildSubaccountReport({ seed: parsed.seed, label: 'work', passphrase, bip39Passphrase });
+buildSubaccountReport({ source: parsed, label: 'work', passphrase, bip39Passphrase });
 ```
 
 A non-empty value moves the Nostr keys and all 28 BIP39-seeded address rows. It cannot move
@@ -399,12 +399,14 @@ out. The release tarball is the same set, packed at publish time by
   fingerprint (`fingerprint`) and moves with the BIP39 passphrase.
 - **`--subaccount`** is exposed by the library:
   `deriveSubaccountSeed(seed, label)` is the pure derivation, and
-  `buildSubaccountReport({ seed, label, passphrase })` returns the report with the
-  private-key block set to the re-encoded subaccount body. Matching meltify, the label is
-  hashed as UTF-8 (`SHA256(SHA256(utf8(label)) ‖ seed)`), an empty label means "no
-  subaccount", a passphrase is required, and the re-encryption keeps the source passphrase
-  at bcrypt rounds 1 — so the PEM body differs on every run while the derived identity does
-  not. The label is not printed anywhere, as upstream.
+  `buildSubaccountReport({ source, label, passphrase })` returns the report with the
+  private-key block set to the re-encoded subaccount body. The label is hashed as UTF-8
+  (`SHA256(SHA256(utf8(label)) ‖ seed)`), an empty label means "no subaccount", and a
+  passphrase is required. The re-encryption keeps the source passphrase and copies the
+  source key's bcrypt round count, so the child key has the same work factor as the source,
+  and the PEM body differs on every run while the derived identity does not. This round
+  count differs from upstream meltify, which forces bcrypt rounds 1 for subaccounts. The
+  label is not printed anywhere, as upstream.
 - Only `openssh-key-v1` containers are parsed. Legacy PEM/PKCS#8 Ed25519 containers are not
   accepted; meltify's documented input is an OpenSSH-format Ed25519 key.
 - **The site recommends a BIP39 passphrase; neither it nor the library requires one.**
