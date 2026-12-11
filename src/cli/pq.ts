@@ -120,6 +120,7 @@ async function main(): Promise<void> {
   const comment = values.comment ?? source.comment;
   const result = marshalOpenSSHMldsa44Ed25519Key(source.seed, newPassphrase, {
     comment,
+    rounds: source.rounds,
   });
   const fingerprint = sshFingerprintSha256(result.key.publicKeyBlob);
 

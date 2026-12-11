@@ -3,9 +3,10 @@
  *
  * `meltify --subaccount <label>` (and `meltify-info -s`) derives a different,
  * deterministic Ed25519 key from the source key and an arbitrary label string,
- * then re-encodes that key with the source passphrase at bcrypt rounds = 1. The
- * label itself is never printed; everything that follows (phrase, Nostr keys,
- * addresses, BChat id) is derived from the subaccount seed as usual.
+ * then re-encodes that key with the source passphrase and the source key's
+ * bcrypt round count. The label itself is never printed; everything that
+ * follows (phrase, Nostr keys, addresses, BChat id) is derived from the
+ * subaccount seed as usual.
  *
  * Derivation, matching Go's `sshkey.DeriveSubaccountKey` byte for byte:
  *
@@ -21,9 +22,7 @@ import { concatBytes } from './bytes.js';
 import { PassphraseRequiredError } from './errors.js';
 import { buildIdentityReport, type IdentityReport } from './report.js';
 import { marshalOpenSSHEd25519Key, type MarshalOptions } from './ssh/marshal.js';
-
-/** bcrypt rounds meltify forces for subaccount keys (`openSSHBcryptKDFRounds`). */
-export const SUBACCOUNT_KDF_ROUNDS = 1;
+import type { ParsedOpenSSHKey } from './ssh/parse.js';
 
 /**
  * Deterministic subaccount seed for `label`. Seed is returned unchanged when
@@ -39,13 +38,16 @@ export function deriveSubaccountSeed(seed: Uint8Array, label: string): Uint8Arra
 }
 
 export interface BuildSubaccountReportInput {
-  /** 32-byte Ed25519 seed of the *source* key. */
-  seed: Uint8Array;
+  /**
+   * Parsed source key. The subaccount uses `source.seed` and copies
+   * `source.rounds` so the child key keeps the source work factor.
+   */
+  source: ParsedOpenSSHKey;
   /** Subaccount label. Empty means "no subaccount". */
   label: string;
   /** The source key's passphrase, reused verbatim for the subaccount key. */
   passphrase: string;
-  /** Marshal overrides; tests use fixed salt/check bytes. Rounds are fixed at 1, as in meltify. */
+  /** Marshal overrides; tests use fixed salt/check bytes. */
   marshal?: Pick<MarshalOptions, 'rng' | 'checkBytes' | 'salt'>;
   /** BIP39 passphrase for the mnemonic -> seed step; see `BuildIdentityReportInput`. */
   bip39Passphrase?: string;
@@ -66,7 +68,7 @@ export interface SubaccountReport {
  * to the re-encoded subaccount body (meltify-info's behavior under `-s`).
  */
 export function buildSubaccountReport(input: BuildSubaccountReportInput): SubaccountReport {
-  const { seed, label, passphrase, marshal, bip39Passphrase = '' } = input;
+  const { source, label, passphrase, marshal, bip39Passphrase = '' } = input;
   if (label === '') {
     throw new Error('label must not be empty: an empty label is not a subaccount');
   }
@@ -74,10 +76,10 @@ export function buildSubaccountReport(input: BuildSubaccountReportInput): Subacc
     throw new PassphraseRequiredError();
   }
 
-  const derivedSeed = deriveSubaccountSeed(seed, label);
+  const derivedSeed = deriveSubaccountSeed(source.seed, label);
   const key = marshalOpenSSHEd25519Key(derivedSeed, passphrase, {
     ...marshal,
-    rounds: SUBACCOUNT_KDF_ROUNDS,
+    rounds: source.rounds,
   });
   const report = buildIdentityReport({
     seed: derivedSeed,

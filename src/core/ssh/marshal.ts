@@ -4,7 +4,7 @@
  * Needed to re-encrypt a derived subaccount key with the source passphrase, and
  * to build deterministic encrypted fixtures in tests. The wire layout matches
  * `ssh.MarshalPrivateKeyWithPassphrase`, except the bcrypt round count is
- * caller-controlled (meltify forces rounds = 1 for subaccounts).
+ * caller-controlled (subaccounts copy the source key's rounds).
  */
 
 import { ctr } from '@noble/ciphers/aes.js';
@@ -26,7 +26,7 @@ const AES_KEY_SIZE = 32;
 const SALT_SIZE = 16;
 
 export interface MarshalOptions {
-  /** bcrypt KDF rounds. OpenSSH's own default is 16; meltify uses 1 for subaccounts. */
+  /** bcrypt KDF rounds. OpenSSH's own default is 16; subaccounts pass the source key's rounds. */
   rounds?: number;
   comment?: string;
   /** Source of randomness; defaults to a WebCrypto/Node-compatible getRandomValues. */
