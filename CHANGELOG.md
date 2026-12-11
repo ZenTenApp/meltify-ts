@@ -1,3 +1,11 @@
+# [1.16.0](https://github.com/ZenTenApp/meltify-ts/compare/v1.15.0...v1.16.0) (2026-12-11)
+
+
+### Features
+
+* password-protected joint ssh key ([dc7b1d2](https://github.com/ZenTenApp/meltify-ts/commit/dc7b1d2327d73fa9004e14748028a3998a9e7dc7))
+* subkeys should have same kdf rounds and parent keys ([5be03bd](https://github.com/ZenTenApp/meltify-ts/commit/5be03bd101a2fe709ce7932682dae3762beaaf34))
+
 # [1.15.0](https://github.com/ZenTenApp/meltify-ts/compare/v1.14.0...v1.15.0) (2026-12-10)
 
 
