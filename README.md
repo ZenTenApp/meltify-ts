@@ -80,7 +80,7 @@ console.log(renderText(sub.report, { color: false })); // sub.report, sub.seed, 
 
 For a joint identity, each side passes its own Nostr secret and the other side's
 `npub`. The secp256k1 ECDH x-coordinate is used as the seed for a full report,
-so both sides get the same report text:
+so both sides get the same report text when they use the same parent passphrase:
 
 ```ts
 import { buildJointReport } from 'meltify-ts';
@@ -88,12 +88,17 @@ import { buildJointReport } from 'meltify-ts';
 const shared = buildJointReport({
   privKeyHex: myNostrPrivKeyHex,
   npub: theirNpub,
+  passphrase, // the parent key's passphrase
+  rounds: parsed.rounds, // optional: keep the parent key's bcrypt work factor
 });
 console.log(renderText(shared, { color: false }));
 ```
 
-The report's private-key block is a valid unencrypted OpenSSH key body for the
-shared seed, built deterministically so the output is identical on both sides.
+The report's private-key block is a valid OpenSSH key body for the shared seed,
+encrypted with the parent passphrase. The bcrypt salt is derived from the shared
+seed and the passphrase, so the block is deterministic and the output is
+identical on both sides. bcrypt rounds default to OpenSSH's 16; pass the parent
+key's `rounds` to keep its work factor.
 
 ### BIP39 passphrase (optional in the core, optional and recommended in the site)
 
