@@ -1,5 +1,5 @@
 /**
- * NIP-06 Nostr keys from a BIP39 mnemonic.
+ * NIP-06 Nostr keys from a BIP39 mnemonic or an Ed25519 seed.
  *
  * meltify derives secp256k1 keys at m/44'/1237'/0'/0/0 (tyler-smith/go-bip32),
  * takes the BIP340 x-only public key, and NIP-19 bech32-encodes both halves.
@@ -10,7 +10,7 @@ import { bech32 } from '@scure/base';
 import { bytesToHex } from '@noble/hashes/utils.js';
 import { HDKey } from '@scure/bip32';
 import { MeltifyError } from '../errors.js';
-import { seedFromMnemonic } from './bip39.js';
+import { mnemonic24FromSeed, seedFromMnemonic } from './bip39.js';
 
 export const NOSTR_DERIVATION_PATH = "m/44'/1237'/0'/0/0";
 
@@ -19,6 +19,10 @@ export interface NostrKeys {
   nsec: string;
   pubKeyHex: string;
   privKeyHex: string;
+  /** Raw 32-byte secp256k1 private key. */
+  privKey: Uint8Array;
+  /** Raw 32-byte BIP340 x-only public key. */
+  pubKey: Uint8Array;
 }
 
 export function nostrKeysFromMnemonic(mnemonic: string, passphrase = ''): NostrKeys {
@@ -33,5 +37,15 @@ export function nostrKeysFromMnemonic(mnemonic: string, passphrase = ''): NostrK
     nsec: bech32.encode('nsec', bech32.toWords(privKey)),
     pubKeyHex: bytesToHex(pubKey),
     privKeyHex: bytesToHex(privKey),
+    privKey,
+    pubKey,
   };
+}
+
+/**
+ * NIP-06 keys for a 32-byte Ed25519 seed. The seed becomes the BIP39 entropy of
+ * the 24-word phrase, exactly as in the identity report.
+ */
+export function nostrKeysFromSeed(seed: Uint8Array, passphrase = ''): NostrKeys {
+  return nostrKeysFromMnemonic(mnemonic24FromSeed(seed), passphrase);
 }

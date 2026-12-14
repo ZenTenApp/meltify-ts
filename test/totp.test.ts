@@ -7,13 +7,17 @@ import {
   deriveTotpSecret,
   totpBase32,
   totpCode,
+  totpKeyMaterialFromNostrPrivateKey,
   totpSecretsEqual,
 } from '../src/core/totp.js';
 import { TotpInputError } from '../src/core/errors.js';
+import { nostrKeysFromSeed } from '../src/core/derive/nostr.js';
 import { renderTotpText } from '../src/render/totp-text.js';
 
 const SEED = Uint8Array.from({ length: 32 }, (_, index) => index);
-const EMPTY_SEED = new Uint8Array(32);
+const NOSTR_PRIV_KEY = nostrKeysFromSeed(SEED).privKey;
+const KEY_MATERIAL = totpKeyMaterialFromNostrPrivateKey(NOSTR_PRIV_KEY);
+const EMPTY_KEY_MATERIAL = new Uint8Array(32);
 
 describe('totpCode (RFC 6238 Appendix B)', () => {
   const cases: ReadonlyArray<readonly [number, string, string, string]> = [
@@ -115,19 +119,19 @@ describe('deriveTotpSecret', () => {
   const target = canonicalizeTotpTarget({ url: 'https://github.com', account: 'alice' });
 
   it('is deterministic and 20 bytes', () => {
-    const first = deriveTotpSecret(SEED, target);
-    const second = deriveTotpSecret(SEED, target);
+    const first = deriveTotpSecret(KEY_MATERIAL, target);
+    const second = deriveTotpSecret(KEY_MATERIAL, target);
     expect(first).toHaveLength(20);
     expect(totpSecretsEqual(first, second)).toBe(true);
   });
 
-  it('changes with the seed, source, issuer, or account', () => {
-    const base = deriveTotpSecret(SEED, target);
+  it('changes with the key material, source, issuer, or account', () => {
+    const base = deriveTotpSecret(KEY_MATERIAL, target);
     const variants = [
-      deriveTotpSecret(EMPTY_SEED, target),
-      deriveTotpSecret(SEED, canonicalizeTotpTarget({ url: 'https://gitlab.com', account: 'alice' })),
-      deriveTotpSecret(SEED, canonicalizeTotpTarget({ url: 'https://github.com', account: 'alice', issuer: 'Work' })),
-      deriveTotpSecret(SEED, canonicalizeTotpTarget({ url: 'https://github.com', account: 'bob' })),
+      deriveTotpSecret(EMPTY_KEY_MATERIAL, target),
+      deriveTotpSecret(KEY_MATERIAL, canonicalizeTotpTarget({ url: 'https://gitlab.com', account: 'alice' })),
+      deriveTotpSecret(KEY_MATERIAL, canonicalizeTotpTarget({ url: 'https://github.com', account: 'alice', issuer: 'Work' })),
+      deriveTotpSecret(KEY_MATERIAL, canonicalizeTotpTarget({ url: 'https://github.com', account: 'bob' })),
     ];
     for (const variant of variants) {
       expect(totpSecretsEqual(base, variant)).toBe(false);
@@ -135,9 +139,9 @@ describe('deriveTotpSecret', () => {
   });
 
   it('does not change with algorithm, digits, or period', () => {
-    const base = buildTotpReport({ seed: SEED, url: 'https://github.com', account: 'alice' });
+    const base = buildTotpReport({ nostrPrivateKey: NOSTR_PRIV_KEY, url: 'https://github.com', account: 'alice' });
     const other = buildTotpReport({
-      seed: SEED,
+      nostrPrivateKey: NOSTR_PRIV_KEY,
       url: 'https://github.com',
       account: 'alice',
       algorithm: 'SHA512',
@@ -148,22 +152,37 @@ describe('deriveTotpSecret', () => {
     expect(other.uri).not.toBe(base.uri);
   });
 
-  it('rejects a non-32-byte seed', () => {
-    expect(() => deriveTotpSecret(new Uint8Array(16), target)).toThrow(/32-byte seed/);
+  it('rejects non-32-byte key material', () => {
+    expect(() => deriveTotpSecret(new Uint8Array(16), target)).toThrow(/32-byte key material/);
   });
 
   it('pins the v1 derivation for the repository seed', () => {
-    const report = buildTotpReport({ seed: SEED, url: 'https://github.com', account: 'alice' });
+    const report = buildTotpReport({ nostrPrivateKey: NOSTR_PRIV_KEY, url: 'https://github.com', account: 'alice' });
     // Cross-checked with OpenSSL's HKDF through node:crypto, not just our own code.
-    expect(Buffer.from(report.secret).toString('hex')).toBe('87a8d843c264a790b61f17c2068a522d8a4fb721');
-    expect(report.base32).toBe('Q6UNQQ6CMSTZBNQ7C7BANCSSFWFE7NZB');
+    expect(Buffer.from(report.secret).toString('hex')).toBe('38041000658960630746208b5236b313eefe0b8d');
+    expect(report.base32).toBe('HACBAADFRFQGGB2GECFVENVTCPXP4C4N');
+  });
+});
+
+describe('totpKeyMaterialFromNostrPrivateKey', () => {
+  it('hashes the NIP-06 private key, not the Ed25519 seed', () => {
+    expect(Buffer.from(KEY_MATERIAL).toString('hex')).toBe(
+      'afdb46d36b59bc9528c8353d2d2cebfb73c6c5b2601858ee7a87582b8795b9a3',
+    );
+    expect(totpSecretsEqual(KEY_MATERIAL, SEED)).toBe(false);
+  });
+
+  it('rejects a non-32-byte key', () => {
+    expect(() => totpKeyMaterialFromNostrPrivateKey(new Uint8Array(31))).toThrow(
+      /32-byte Nostr private key/,
+    );
   });
 });
 
 describe('buildTotpReport', () => {
   it('emits a parseable otpauth URI with the standard parameters', () => {
     const report = buildTotpReport({
-      seed: SEED,
+      nostrPrivateKey: NOSTR_PRIV_KEY,
       url: 'https://github.com/login',
       issuer: 'GitHub',
       account: 'alice',
@@ -186,7 +205,7 @@ describe('buildTotpReport', () => {
 
   it('percent-encodes spaces and non-ASCII in the label', () => {
     const report = buildTotpReport({
-      seed: SEED,
+      nostrPrivateKey: NOSTR_PRIV_KEY,
       url: 'https://example.com',
       issuer: 'My Bank',
       account: 'Jöhn Döe',
@@ -197,7 +216,7 @@ describe('buildTotpReport', () => {
   });
 
   it('accepts a plain label and defaults issuer/account to it', () => {
-    const report = buildTotpReport({ seed: SEED, label: 'mail.example' });
+    const report = buildTotpReport({ nostrPrivateKey: NOSTR_PRIV_KEY, label: 'mail.example' });
     expect(report.target).toMatchObject({
       source: 'mail.example',
       issuer: 'mail.example',
@@ -207,10 +226,10 @@ describe('buildTotpReport', () => {
   });
 
   it('validates digits and period', () => {
-    expect(() => buildTotpReport({ seed: SEED, label: 'x', digits: 5 })).toThrow(TotpInputError);
-    expect(() => buildTotpReport({ seed: SEED, label: 'x', digits: 11 })).toThrow(TotpInputError);
-    expect(() => buildTotpReport({ seed: SEED, label: 'x', period: 0 })).toThrow(TotpInputError);
-    expect(() => buildTotpReport({ seed: SEED, label: 'x', period: 3601 })).toThrow(TotpInputError);
+    expect(() => buildTotpReport({ nostrPrivateKey: NOSTR_PRIV_KEY, label: 'x', digits: 5 })).toThrow(TotpInputError);
+    expect(() => buildTotpReport({ nostrPrivateKey: NOSTR_PRIV_KEY, label: 'x', digits: 11 })).toThrow(TotpInputError);
+    expect(() => buildTotpReport({ nostrPrivateKey: NOSTR_PRIV_KEY, label: 'x', period: 0 })).toThrow(TotpInputError);
+    expect(() => buildTotpReport({ nostrPrivateKey: NOSTR_PRIV_KEY, label: 'x', period: 3601 })).toThrow(TotpInputError);
   });
 });
 
@@ -227,7 +246,7 @@ describe('buildTotpUri', () => {
 
 describe('renderTotpText', () => {
   it('prints the secret, URI, and a pinned code in plain text', () => {
-    const report = buildTotpReport({ seed: SEED, url: 'https://github.com', account: 'alice' });
+    const report = buildTotpReport({ nostrPrivateKey: NOSTR_PRIV_KEY, url: 'https://github.com', account: 'alice' });
     const text = renderTotpText(report, { timeMs: 1_700_000_000_000 });
     expect(text).toContain('-----BEGIN TOTP SECRET (BASE32)-----');
     expect(text).toContain(report.base32);

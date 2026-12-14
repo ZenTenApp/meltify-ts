@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { bytesToHex } from '@noble/hashes/utils.js';
 import { GOLDEN, GOLDEN_SEED_00_TO_1F } from './golden/goldens.js';
 import { mnemonic24FromSeed } from '../src/core/derive/bip39.js';
-import { nostrKeysFromMnemonic } from '../src/core/derive/nostr.js';
+import { nostrKeysFromMnemonic, nostrKeysFromSeed } from '../src/core/derive/nostr.js';
 import { ethereumAddress, toChecksumAddress, tronAddress } from '../src/core/derive/evm.js';
 import {
   bitcoinNativeSegwit,
@@ -33,6 +33,14 @@ describe('M1: seed -> mnemonic, Nostr, SSH identity', () => {
     expect(keys.nsec).toBe(GOLDEN.nsec);
     expect(keys.pubKeyHex).toBe(GOLDEN.pubKeyHex);
     expect(keys.privKeyHex).toBe(GOLDEN.privKeyHex);
+  });
+
+  it('derives the same Nostr keys from the Ed25519 seed', () => {
+    const fromSeed = nostrKeysFromSeed(GOLDEN_SEED_00_TO_1F);
+    expect(fromSeed.nsec).toBe(GOLDEN.nsec);
+    expect(fromSeed.privKeyHex).toBe(GOLDEN.privKeyHex);
+    expect(bytesToHex(fromSeed.privKey)).toBe(GOLDEN.privKeyHex);
+    expect(bytesToHex(fromSeed.pubKey)).toBe(GOLDEN.pubKeyHex);
   });
 });
 

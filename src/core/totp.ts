@@ -1,5 +1,5 @@
 /**
- * `meltify-totp`: deterministic TOTP secrets from an identity seed.
+ * `meltify-totp`: deterministic TOTP secrets from a Nostr identity.
  *
  * A TOTP shared secret is arbitrary key material, so it can be derived instead
  * of stored. This module turns a URL or a free-form label into one 20-byte
@@ -9,11 +9,15 @@
  * Derivation, frozen at version 1:
  *
  *   secret = HKDF-SHA256(
- *     ikm  = seed,
+ *     ikm  = SHA256(nostr private key),
  *     salt = utf8("meltify-totp/v1"),
  *     info = utf8("meltify-totp/v1\0" + source + "\0" + issuer + "\0" + account),
  *     L    = 20,
  *   )
+ *
+ * `nostr private key` is the NIP-06 secp256k1 scalar (32 bytes), not the
+ * OpenSSH Ed25519 seed. Hashing it first separates the TOTP key material from
+ * the raw identity seed and from other derivations that use the same scalar.
  *
  * `source` is the canonical input (a URL origin, or the trimmed label), and
  * `issuer`/`account` are the parts of the otpauth label. Changing any of the
@@ -21,8 +25,8 @@
  * NUL is the separator because canonicalization rejects all control characters;
  * the bytes need no JSON escaping and are reproducible in any language.
  *
- * The result is a bearer secret. Callers must treat it like the seed: do not
- * log it, and do not print it unless the user asked for it.
+ * The result is a bearer secret. Callers must treat it like the Nostr private
+ * key: do not log it, and do not print it unless the user asked for it.
  */
 
 import { hkdf } from '@noble/hashes/hkdf.js';
@@ -170,17 +174,28 @@ export function totpDerivationInfo(target: CanonicalTotpTarget): Uint8Array {
 }
 
 /** Derives the 20-byte TOTP secret for one canonical target. */
-export function deriveTotpSecret(seed: Uint8Array, target: CanonicalTotpTarget): Uint8Array {
-  if (seed.length !== 32) {
-    throw new Error(`expected a 32-byte seed, got ${seed.length}`);
+export function deriveTotpSecret(keyMaterial: Uint8Array, target: CanonicalTotpTarget): Uint8Array {
+  if (keyMaterial.length !== 32) {
+    throw new Error(`expected 32-byte key material, got ${keyMaterial.length}`);
   }
   return hkdf(
     sha256,
-    seed,
+    keyMaterial,
     utf8ToBytes(TOTP_DERIVATION_SALT),
     totpDerivationInfo(target),
     TOTP_SECRET_BYTES,
   );
+}
+
+/**
+ * HKDF input key material for TOTP: SHA-256 of the NIP-06 secp256k1 private key.
+ * Do not pass the OpenSSH Ed25519 seed directly.
+ */
+export function totpKeyMaterialFromNostrPrivateKey(nostrPrivateKey: Uint8Array): Uint8Array {
+  if (nostrPrivateKey.length !== 32) {
+    throw new Error(`expected a 32-byte Nostr private key, got ${nostrPrivateKey.length}`);
+  }
+  return sha256(nostrPrivateKey);
 }
 
 /** Builds the `otpauth://totp/...` import URI. */
@@ -204,14 +219,17 @@ export function buildTotpUri(input: {
 }
 
 /** Runs canonicalization, derivation, and URI construction in one step. */
-export function buildTotpReport(input: TotpOptions & { seed: Uint8Array }): TotpReport {
+export function buildTotpReport(
+  input: TotpOptions & { nostrPrivateKey: Uint8Array },
+): TotpReport {
   const algorithm = input.algorithm ?? DEFAULT_TOTP_ALGORITHM;
   const digits = input.digits ?? DEFAULT_TOTP_DIGITS;
   const period = input.period ?? DEFAULT_TOTP_PERIOD;
   assertOptions(algorithm, digits, period);
 
   const target = canonicalizeTotpTarget(input);
-  const secret = deriveTotpSecret(input.seed, target);
+  const keyMaterial = totpKeyMaterialFromNostrPrivateKey(input.nostrPrivateKey);
+  const secret = deriveTotpSecret(keyMaterial, target);
   const base32 = base32nopad.encode(secret);
   const uri = buildTotpUri({ target, base32, algorithm, digits, period });
   return { target, secret, base32, uri, algorithm, digits, period };

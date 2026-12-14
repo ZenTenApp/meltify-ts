@@ -119,6 +119,7 @@ the passphrase makes the same 24 words restore to a *different* wallet elsewhere
 25-word Monero phrase still stands on its own.
 
 Lower-level pieces are exported too: `mnemonic24FromSeed`, `nostrKeysFromMnemonic`,
+`nostrKeysFromSeed`,
 `deriveWalletAddresses`, `encodeLegacyMnemonic` / `decodeLegacyMnemonic`, `scReduce32`,
 `bchatChatId`, `moneroAddressFromLegacy`, `beldexAddressFromLegacy`,
 `moneroAddressesFromLegacy` / `beldexAddressesFromLegacy` (primary + subaddresses),
@@ -152,14 +153,15 @@ The report also carries the Beldex primary address and its subaddresses, the way
 
 ### TOTP (`meltify-totp`)
 
-`buildTotpReport` derives a 20-byte TOTP secret from the report seed and a URL or label,
-prints it as unpadded RFC 4648 Base32, and builds the `otpauth://` URI:
+`buildTotpReport` derives a 20-byte TOTP secret from the Nostr private key and a URL or
+label, prints it as unpadded RFC 4648 Base32, and builds the `otpauth://` URI:
 
 ```ts
-import { buildTotpReport, renderTotpText, totpCode } from 'meltify-ts';
+import { buildTotpReport, nostrKeysFromSeed, renderTotpText, totpCode } from 'meltify-ts';
 
+const nostr = nostrKeysFromSeed(parsed.seed);
 const totp = buildTotpReport({
-  seed: parsed.seed,
+  nostrPrivateKey: nostr.privKey,
   url: 'https://github.com/login',
   issuer: 'GitHub',
   account: 'alice',
@@ -180,18 +182,21 @@ Derivation, frozen at version 1:
 
 ```text
 secret = HKDF-SHA256(
-  ikm  = seed,
+  ikm  = SHA256(nostr private key),
   salt = utf8("meltify-totp/v1"),
   info = utf8("meltify-totp/v1\0" + source + "\0" + issuer + "\0" + account),
   L    = 20,
 )
 ```
 
+The Nostr private key is the NIP-06 secp256k1 scalar. It is hashed before use, so the
+OpenSSH Ed25519 seed is not the TOTP input key material.
+
 `canonicalizeTotpTarget` returns the exact `source`/`issuer`/`account` triple, so a UI can
 show what was used before a secret is stored. A TOTP secret is a bearer secret: anyone
-who holds it can generate codes. Deriving it from the identity seed therefore makes that
-seed the single secret behind every derived TOTP account. Do not log the secret or the
-`otpauth` URI.
+who holds it can generate codes. Deriving it from the Nostr private key therefore makes
+that key the single secret behind every derived TOTP account. Do not log the secret or
+the `otpauth` URI.
 
 `meltify-totp` is a command wrapper:
 

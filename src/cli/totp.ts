@@ -15,6 +15,7 @@ import { readFile } from 'node:fs/promises';
 import process from 'node:process';
 import { parseArgs } from 'node:util';
 
+import { nostrKeysFromSeed } from '../core/derive/nostr.js';
 import { MeltifyError } from '../core/errors.js';
 import { parseEncryptedOpenSSHKey } from '../core/ssh/parse.js';
 import { deriveSubaccountSeed } from '../core/subaccount.js';
@@ -29,8 +30,9 @@ Usage:
 
 The URL is reduced to its origin: scheme, host, and non-default port. Path,
 query, fragment, and credentials are ignored or rejected. A plain label is
-trimmed and NFKC-normalized. The secret is derived from the seed, the canonical
-source, the issuer, and the account, so all four must match to reproduce it.
+trimmed and NFKC-normalized. The secret is derived from the Sha256 hash of the
+Nostr private key, the canonical source, the issuer, and the account, so all
+four must match to reproduce it.
 
 Options:
   --key <file>           Password-protected OpenSSH Ed25519 key (required)
@@ -127,10 +129,11 @@ async function main(): Promise<void> {
     values.subaccount === undefined || values.subaccount === ''
       ? key.seed
       : deriveSubaccountSeed(key.seed, values.subaccount);
+  const nostr = nostrKeysFromSeed(seed);
 
   const looksLikeUrl = /^[a-z][a-z0-9+.-]*:\/\//i.test(source);
   const report = buildTotpReport({
-    seed,
+    nostrPrivateKey: nostr.privKey,
     ...(looksLikeUrl ? { url: source } : { label: source }),
     issuer: values.issuer,
     account: values.account,
