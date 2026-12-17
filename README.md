@@ -119,6 +119,7 @@ the passphrase makes the same 24 words restore to a *different* wallet elsewhere
 25-word Monero phrase still stands on its own.
 
 Lower-level pieces are exported too: `mnemonic24FromSeed`, `nostrKeysFromMnemonic`,
+`nostrKeysFromSeed`,
 `deriveWalletAddresses`, `encodeLegacyMnemonic` / `decodeLegacyMnemonic`, `scReduce32`,
 `bchatChatId`, `moneroAddressFromLegacy`, `beldexAddressFromLegacy`,
 `moneroAddressesFromLegacy` / `beldexAddressesFromLegacy` (primary + subaddresses),
@@ -152,14 +153,15 @@ The report also carries the Beldex primary address and its subaddresses, the way
 
 ### TOTP (`meltify-totp`)
 
-`buildTotpReport` derives a 20-byte TOTP secret from the report seed and a URL or label,
-prints it as unpadded RFC 4648 Base32, and builds the `otpauth://` URI:
+`buildTotpReport` derives a 20-byte TOTP secret from the Nostr private key and a URL or
+label, prints it as unpadded RFC 4648 Base32, and builds the `otpauth://` URI:
 
 ```ts
-import { buildTotpReport, renderTotpText, totpCode } from 'meltify-ts';
+import { buildTotpReport, nostrKeysFromSeed, renderTotpText, totpCode } from 'meltify-ts';
 
+const nostr = nostrKeysFromSeed(parsed.seed);
 const totp = buildTotpReport({
-  seed: parsed.seed,
+  nostrPrivateKey: nostr.privKey,
   url: 'https://github.com/login',
   issuer: 'GitHub',
   account: 'alice',
@@ -172,26 +174,34 @@ totpCode(totp.secret, Date.now(), totp); // standard RFC 6238 code
 The URL is reduced to its origin: scheme, host, and non-default port. Path, query,
 fragment, and a trailing slash are dropped, and embedded credentials are rejected, so
 `https://GitHub.com/login?x=1` and `https://github.com` are the same target. A plain
-label is trimmed and NFKC-normalized.
-The secret is keyed to the canonical source, the issuer, and the account; `digits`,
-`period`, and `algorithm` change only the URI and the code.
+label is trimmed and NFKC-normalized. This triple (`source`, `issuer`, `account`) is
+validated and reported for display, but it does not change the secret or the URI.
 
-Derivation, frozen at version 1:
+Derivation, matching the Kinds app:
 
 ```text
-secret = HKDF-SHA256(
-  ikm  = seed,
-  salt = utf8("meltify-totp/v1"),
-  info = utf8("meltify-totp/v1\0" + source + "\0" + issuer + "\0" + account),
-  L    = 20,
-)
+secret = SHA256(nostr private key)[0..20]
 ```
 
-`canonicalizeTotpTarget` returns the exact `source`/`issuer`/`account` triple, so a UI can
-show what was used before a secret is stored. A TOTP secret is a bearer secret: anyone
-who holds it can generate codes. Deriving it from the identity seed therefore makes that
-seed the single secret behind every derived TOTP account. Do not log the secret or the
-`otpauth` URI.
+The Nostr private key is the NIP-06 secp256k1 scalar. One hash, truncated to the first
+160 bits, which is the RFC 4226 recommendation. There is no salt and no info string: one
+identity has one TOTP secret, so `source`, `issuer`, and `account` are cosmetic. The
+default code is SHA-1, six digits, and a 60-second step, and the URI carries no label
+and no issuer:
+
+```text
+otpauth://totp/?secret=<base32>&algorithm=SHA1&digits=6&period=60
+```
+
+This matches what Kinds shows for the same identity, so the same secret can be entered
+in both apps. Two consequences: the secret is not site-specific, and the 60-second step
+is not the 30-second default of Google Authenticator.
+
+`canonicalizeTotpTarget` still returns the `source`/`issuer`/`account` triple, so a UI can
+show what the user asked for before a secret is stored. A TOTP secret is a bearer
+secret: anyone who holds it can generate codes. Deriving it from the Nostr private key
+therefore makes that key the single secret behind every derived TOTP account. Do not log
+the secret or the `otpauth` URI.
 
 `meltify-totp` is a command wrapper:
 
@@ -202,7 +212,8 @@ MELTIFY_PASSPHRASE=... npx meltify-totp https://github.com/login \
 
 It reads the same password-protected OpenSSH Ed25519 key as the library and takes
 `--subaccount`, `--issuer`, `--account`, `--algorithm`, `--digits`, `--period`, `--at`,
-`--json`, `--color`, and `--passphrase`. Without `--passphrase` it uses
+`--json`, `--color`, and `--passphrase`. The period defaults to 60 seconds. Without
+`--passphrase` it uses
 `MELTIFY_PASSPHRASE`, then prompts (hidden on a TTY, one line otherwise).
 
 ### Composite post-quantum key (`meltify-pq`)

@@ -15,6 +15,7 @@ import { readFile } from 'node:fs/promises';
 import process from 'node:process';
 import { parseArgs } from 'node:util';
 
+import { nostrKeysFromSeed } from '../core/derive/nostr.js';
 import { MeltifyError } from '../core/errors.js';
 import { parseEncryptedOpenSSHKey } from '../core/ssh/parse.js';
 import { deriveSubaccountSeed } from '../core/subaccount.js';
@@ -29,8 +30,9 @@ Usage:
 
 The URL is reduced to its origin: scheme, host, and non-default port. Path,
 query, fragment, and credentials are ignored or rejected. A plain label is
-trimmed and NFKC-normalized. The secret is derived from the seed, the canonical
-source, the issuer, and the account, so all four must match to reproduce it.
+trimmed and NFKC-normalized. The secret is SHA256 of the Nostr private key
+truncated to 20 bytes, so the URL or label, the issuer, and the account do not
+change it; they are shown in the report and the URI carries no label.
 
 Options:
   --key <file>           Password-protected OpenSSH Ed25519 key (required)
@@ -39,7 +41,7 @@ Options:
   --account <name>       otpauth account (default: URL host or label)
   --algorithm <name>     SHA1 (default), SHA256, or SHA512
   --digits <n>           Code length, 6 to 10 (default: 6)
-  --period <seconds>     Code period, 1 to 3600 (default: 30)
+  --period <seconds>     Code period, 1 to 3600 (default: 60)
   --at <unix-seconds>    Time for the printed code (default: now)
   --json                 Print JSON instead of the text report
   --color                Emit ANSI colors
@@ -127,10 +129,11 @@ async function main(): Promise<void> {
     values.subaccount === undefined || values.subaccount === ''
       ? key.seed
       : deriveSubaccountSeed(key.seed, values.subaccount);
+  const nostr = nostrKeysFromSeed(seed);
 
   const looksLikeUrl = /^[a-z][a-z0-9+.-]*:\/\//i.test(source);
   const report = buildTotpReport({
-    seed,
+    nostrPrivateKey: nostr.privKey,
     ...(looksLikeUrl ? { url: source } : { label: source }),
     issuer: values.issuer,
     account: values.account,

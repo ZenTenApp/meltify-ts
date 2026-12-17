@@ -68,14 +68,14 @@ export { renderTotpText, type RenderTotpTextOptions } from './render/totp-text.j
 export {
   canonicalizeTotpTarget,
   deriveTotpSecret,
+  totpKeyMaterialFromNostrPrivateKey,
   buildTotpUri,
   buildTotpReport,
   totpCode,
-  totpDerivationInfo,
+  totpSecondsLeft,
   totpBase32,
   totpSecretsEqual,
   TOTP_SECRET_BYTES,
-  TOTP_DERIVATION_SALT,
   DEFAULT_TOTP_ALGORITHM,
   DEFAULT_TOTP_DIGITS,
   DEFAULT_TOTP_PERIOD,
@@ -87,7 +87,7 @@ export {
 } from './core/totp.js';
 
 export { mnemonic24FromSeed, seedFromMnemonic } from './core/derive/bip39.js';
-export { nostrKeysFromMnemonic, type NostrKeys } from './core/derive/nostr.js';
+export { nostrKeysFromMnemonic, nostrKeysFromSeed, type NostrKeys } from './core/derive/nostr.js';
 export {
   encodeLegacyMnemonic,
   decodeLegacyMnemonic,
