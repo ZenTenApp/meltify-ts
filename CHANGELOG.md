@@ -1,3 +1,11 @@
+# [1.17.0](https://github.com/ZenTenApp/meltify-ts/compare/v1.16.0...v1.17.0) (2026-12-17)
+
+
+### Features
+
+* adjust totp secret generation ([a46dab4](https://github.com/ZenTenApp/meltify-ts/commit/a46dab460a7015c79e731a32870f56b3da0a29be))
+* use hash of nostr private key for totp material ([8d1f6ff](https://github.com/ZenTenApp/meltify-ts/commit/8d1f6ff097adbaee9c5fe2fd0dc005bae3a200f5))
+
 # [1.16.0](https://github.com/ZenTenApp/meltify-ts/compare/v1.15.0...v1.16.0) (2026-12-11)
 
 
