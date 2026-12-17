@@ -36,20 +36,20 @@ describe('totpCode (RFC 6238 Appendix B)', () => {
 
   for (const [seconds, expectedSha1, expectedSha256, expectedSha512] of cases) {
     it(`matches the published vector at T=${seconds}`, () => {
-      expect(totpCode(sha1Secret, seconds * 1000, { algorithm: 'SHA1', digits: 8 })).toBe(
+      expect(totpCode(sha1Secret, seconds * 1000, { algorithm: 'SHA1', digits: 8, period: 30 })).toBe(
         expectedSha1,
       );
-      expect(totpCode(sha256Secret, seconds * 1000, { algorithm: 'SHA256', digits: 8 })).toBe(
+      expect(totpCode(sha256Secret, seconds * 1000, { algorithm: 'SHA256', digits: 8, period: 30 })).toBe(
         expectedSha256,
       );
-      expect(totpCode(sha512Secret, seconds * 1000, { algorithm: 'SHA512', digits: 8 })).toBe(
+      expect(totpCode(sha512Secret, seconds * 1000, { algorithm: 'SHA512', digits: 8, period: 30 })).toBe(
         expectedSha512,
       );
     });
   }
 
-  it('defaults to SHA1 and 6 digits at period 30', () => {
-    expect(totpCode(sha1Secret, 59_000)).toBe('287082');
+  it('defaults to SHA1, 6 digits, and a 60-second step', () => {
+    expect(totpCode(sha1Secret, 59_000)).toBe('755224');
   });
 });
 
@@ -125,17 +125,18 @@ describe('deriveTotpSecret', () => {
     expect(totpSecretsEqual(first, second)).toBe(true);
   });
 
-  it('changes with the key material, source, issuer, or account', () => {
+  it('depends only on the key material, not on the target', () => {
     const base = deriveTotpSecret(KEY_MATERIAL, target);
     const variants = [
-      deriveTotpSecret(EMPTY_KEY_MATERIAL, target),
       deriveTotpSecret(KEY_MATERIAL, canonicalizeTotpTarget({ url: 'https://gitlab.com', account: 'alice' })),
       deriveTotpSecret(KEY_MATERIAL, canonicalizeTotpTarget({ url: 'https://github.com', account: 'alice', issuer: 'Work' })),
       deriveTotpSecret(KEY_MATERIAL, canonicalizeTotpTarget({ url: 'https://github.com', account: 'bob' })),
+      deriveTotpSecret(KEY_MATERIAL),
     ];
     for (const variant of variants) {
-      expect(totpSecretsEqual(base, variant)).toBe(false);
+      expect(totpSecretsEqual(base, variant)).toBe(true);
     }
+    expect(totpSecretsEqual(base, deriveTotpSecret(EMPTY_KEY_MATERIAL, target))).toBe(false);
   });
 
   it('does not change with algorithm, digits, or period', () => {
@@ -156,11 +157,11 @@ describe('deriveTotpSecret', () => {
     expect(() => deriveTotpSecret(new Uint8Array(16), target)).toThrow(/32-byte key material/);
   });
 
-  it('pins the v1 derivation for the repository seed', () => {
+  it('pins the Kinds-compatible derivation for the repository seed', () => {
     const report = buildTotpReport({ nostrPrivateKey: NOSTR_PRIV_KEY, url: 'https://github.com', account: 'alice' });
-    // Cross-checked with OpenSSL's HKDF through node:crypto, not just our own code.
-    expect(Buffer.from(report.secret).toString('hex')).toBe('38041000658960630746208b5236b313eefe0b8d');
-    expect(report.base32).toBe('HACBAADFRFQGGB2GECFVENVTCPXP4C4N');
+    // SHA256(privKey)[0..20]; cross-checked with node:crypto, not just our own code.
+    expect(Buffer.from(report.secret).toString('hex')).toBe('afdb46d36b59bc9528c8353d2d2cebfb73c6c5b2');
+    expect(report.base32).toBe('V7NUNU3LLG6JKKGIGU6S2LHL7NZ4NRNS');
   });
 });
 
@@ -195,24 +196,25 @@ describe('buildTotpReport', () => {
     const uri = new URL(report.uri);
     expect(uri.protocol).toBe('otpauth:');
     expect(uri.host).toBe('totp');
-    expect(uri.pathname).toBe('/GitHub:alice');
+    expect(uri.pathname).toBe('/');
     expect(uri.searchParams.get('secret')).toBe(report.base32);
-    expect(uri.searchParams.get('issuer')).toBe('GitHub');
+    expect(uri.searchParams.has('issuer')).toBe(false);
     expect(uri.searchParams.get('algorithm')).toBe('SHA1');
     expect(uri.searchParams.get('digits')).toBe('6');
-    expect(uri.searchParams.get('period')).toBe('30');
+    expect(uri.searchParams.get('period')).toBe('60');
   });
 
-  it('percent-encodes spaces and non-ASCII in the label', () => {
+  it('keeps the label and issuer out of the URI', () => {
     const report = buildTotpReport({
       nostrPrivateKey: NOSTR_PRIV_KEY,
       url: 'https://example.com',
       issuer: 'My Bank',
       account: 'Jöhn Döe',
     });
-    const uri = new URL(report.uri);
-    expect(uri.pathname).toBe('/My%20Bank:J%C3%B6hn%20D%C3%B6e');
-    expect(uri.searchParams.get('issuer')).toBe('My Bank');
+    expect(report.uri).toBe(
+      `otpauth://totp/?secret=${report.base32}&algorithm=SHA1&digits=6&period=60`,
+    );
+    expect(report.target).toMatchObject({ issuer: 'My Bank', account: 'Jöhn Döe' });
   });
 
   it('accepts a plain label and defaults issuer/account to it', () => {
@@ -237,9 +239,9 @@ describe('buildTotpUri', () => {
   it('is stable for fixed parts', () => {
     const target = canonicalizeTotpTarget({ url: 'https://example.com', issuer: 'Example', account: 'alice' });
     expect(
-      buildTotpUri({ target, base32: 'ABCDEF', algorithm: 'SHA1', digits: 6, period: 30 }),
+      buildTotpUri({ target, base32: 'ABCDEF', algorithm: 'SHA1', digits: 6, period: 60 }),
     ).toBe(
-      'otpauth://totp/Example:alice?secret=ABCDEF&issuer=Example&algorithm=SHA1&digits=6&period=30',
+      'otpauth://totp/?secret=ABCDEF&algorithm=SHA1&digits=6&period=60',
     );
   });
 });

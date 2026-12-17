@@ -6,42 +6,33 @@
  * secret (RFC 4226 recommends 160 bits), prints it as unpadded RFC 4648
  * Base32, and builds the `otpauth://` URI that authenticator apps import.
  *
- * Derivation, frozen at version 1:
+ * Derivation, matching the Kinds app byte for byte:
  *
- *   secret = HKDF-SHA256(
- *     ikm  = SHA256(nostr private key),
- *     salt = utf8("meltify-totp/v1"),
- *     info = utf8("meltify-totp/v1\0" + source + "\0" + issuer + "\0" + account),
- *     L    = 20,
- *   )
+ *   secret = SHA256(nostr private key)[0..20]
  *
  * `nostr private key` is the NIP-06 secp256k1 scalar (32 bytes), not the
- * OpenSSH Ed25519 seed. Hashing it first separates the TOTP key material from
- * the raw identity seed and from other derivations that use the same scalar.
+ * OpenSSH Ed25519 seed. One hash, truncated to the first 160 bits — the RFC 4226
+ * recommendation. There is no salt, no info string, and no target in the input:
+ * one identity has one TOTP secret.
  *
- * `source` is the canonical input (a URL origin, or the trimmed label), and
- * `issuer`/`account` are the parts of the otpauth label. Changing any of the
- * three produces a different secret; changing digits/period/algorithm does not.
- * NUL is the separator because canonicalization rejects all control characters;
- * the bytes need no JSON escaping and are reproducible in any language.
+ * `source` (a URL origin, or the trimmed label), `issuer`, and `account`
+ * therefore do not change the secret. They are still canonicalized, validated,
+ * and reported so a UI can show what the user asked for, but they are cosmetic:
+ * `buildTotpUri` prints no label and no issuer. The default code is SHA-1, six
+ * digits, and a 60-second step, which is the period Kinds uses.
  *
  * The result is a bearer secret. Callers must treat it like the Nostr private
  * key: do not log it, and do not print it unless the user asked for it.
  */
 
-import { hkdf } from '@noble/hashes/hkdf.js';
 import { hmac } from '@noble/hashes/hmac.js';
 import { sha1 } from '@noble/hashes/legacy.js';
 import { sha256, sha512 } from '@noble/hashes/sha2.js';
-import { utf8ToBytes } from '@noble/hashes/utils.js';
 import { base32nopad } from '@scure/base';
 import { TotpInputError } from './errors.js';
 
 /** Bytes of derived key material. 160 bits, the RFC 4226 recommendation. */
 export const TOTP_SECRET_BYTES = 20;
-
-/** HKDF salt. Change it only together with the version in `derivationInfo`. */
-export const TOTP_DERIVATION_SALT = 'meltify-totp/v1';
 
 export type TotpAlgorithm = 'SHA1' | 'SHA256' | 'SHA512';
 
@@ -86,7 +77,7 @@ export interface TotpReport {
 
 export const DEFAULT_TOTP_ALGORITHM: TotpAlgorithm = 'SHA1';
 export const DEFAULT_TOTP_DIGITS = 6;
-export const DEFAULT_TOTP_PERIOD = 30;
+export const DEFAULT_TOTP_PERIOD = 60;
 
 const CONTROL_CHARACTER = /[\u0000-\u001f\u007f]/;
 
@@ -166,25 +157,22 @@ function assertOptions(algorithm: TotpAlgorithm, digits: number, period: number)
   }
 }
 
-/** The exact `info` bytes for a canonical target. Frozen by the version field. */
-export function totpDerivationInfo(target: CanonicalTotpTarget): Uint8Array {
-  return utf8ToBytes(
-    `${TOTP_DERIVATION_SALT}\0${target.source}\0${target.issuer}\0${target.account}`,
-  );
-}
-
-/** Derives the 20-byte TOTP secret for one canonical target. */
-export function deriveTotpSecret(keyMaterial: Uint8Array, target: CanonicalTotpTarget): Uint8Array {
+/**
+ * Truncates key material to the 20-byte TOTP secret.
+ *
+ * `keyMaterial` is SHA-256 of the Nostr private key (see
+ * `totpKeyMaterialFromNostrPrivateKey`), so the result is
+ * `SHA256(nostrPrivateKey)[0..20]`. `target` has no effect and stays optional so
+ * existing call sites keep their shape.
+ */
+export function deriveTotpSecret(
+  keyMaterial: Uint8Array,
+  _target?: CanonicalTotpTarget,
+): Uint8Array {
   if (keyMaterial.length !== 32) {
     throw new Error(`expected 32-byte key material, got ${keyMaterial.length}`);
   }
-  return hkdf(
-    sha256,
-    keyMaterial,
-    utf8ToBytes(TOTP_DERIVATION_SALT),
-    totpDerivationInfo(target),
-    TOTP_SECRET_BYTES,
-  );
+  return keyMaterial.slice(0, TOTP_SECRET_BYTES);
 }
 
 /**
@@ -198,7 +186,12 @@ export function totpKeyMaterialFromNostrPrivateKey(nostrPrivateKey: Uint8Array):
   return sha256(nostrPrivateKey);
 }
 
-/** Builds the `otpauth://totp/...` import URI. */
+/**
+ * Builds the `otpauth://totp/...` import URI.
+ *
+ * The URI carries no label and no issuer, matching Kinds. `target` is accepted
+ * for callers that still pass it and does not appear in the output.
+ */
 export function buildTotpUri(input: {
   target: CanonicalTotpTarget;
   base32: string;
@@ -206,16 +199,14 @@ export function buildTotpUri(input: {
   digits: number;
   period: number;
 }): string {
-  const { target, base32, algorithm, digits, period } = input;
-  const label = `${encodeURIComponent(target.issuer)}:${encodeURIComponent(target.account)}`;
+  const { base32, algorithm, digits, period } = input;
   const params = new URLSearchParams({
     secret: base32,
-    issuer: target.issuer,
     algorithm,
     digits: String(digits),
     period: String(period),
   });
-  return `otpauth://totp/${label}?${params.toString()}`;
+  return `otpauth://totp/?${params.toString()}`;
 }
 
 /** Runs canonicalization, derivation, and URI construction in one step. */
@@ -280,6 +271,23 @@ export function totpCode(
       mac[offset + 3]!) >>>
     0;
   return String(binary % 10 ** digits).padStart(digits, '0');
+}
+
+/**
+ * Seconds left in the current step at `timeMs`, in `1..period`. A time exactly
+ * on a step boundary reports a full period, not zero.
+ */
+export function totpSecondsLeft(
+  timeMs: number,
+  period: number = DEFAULT_TOTP_PERIOD,
+): number {
+  if (!Number.isFinite(timeMs) || timeMs < 0) {
+    throw new TotpInputError('timeMs must be a non-negative finite number');
+  }
+  if (!Number.isInteger(period) || period < 1 || period > 3600) {
+    throw new TotpInputError('period must be an integer from 1 to 3600 seconds');
+  }
+  return period - (Math.floor(timeMs / 1000) % period);
 }
 
 /** Convenience: Base32 of a secret, uppercase and without padding. */
