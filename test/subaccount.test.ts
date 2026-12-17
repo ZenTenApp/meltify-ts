@@ -98,7 +98,12 @@ describe('buildSubaccountReport', () => {
     expect(report.addresses[0]?.address).not.toBe(GOLDEN.bitcoin);
   });
 
-  it('re-encodes the subaccount key with the source passphrase and KDF rounds', () => {
+  // Three marshal/parse pairs at rounds 1, 16, and 32 take about 5 s on a
+  // loaded machine, which is the default timeout. Give it room explicitly.
+  it(
+    're-encodes the subaccount key with the source passphrase and KDF rounds',
+    { timeout: 30_000 },
+    () => {
     for (const rounds of [1, 16, 32]) {
       const source = sourceFor(rounds);
       const { pem, keyBodyB64, seed } = buildSubaccountReport({
